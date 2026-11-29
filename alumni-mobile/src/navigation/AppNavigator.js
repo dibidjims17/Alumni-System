@@ -1,7 +1,7 @@
 // src/navigation/AppNavigator.js
 import React from 'react';
 import { View, ActivityIndicator, StatusBar } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, StackActions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Header, getHeaderTitle } from '@react-navigation/elements';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -249,10 +249,48 @@ function AppTabs() {
       // Back always exits toward Home first (never walks tab history), and
       // each tab resets when left — returning to a tab always lands on its
       // root screen, never a stale pushed screen like Notifications.
+      //
+      // popToTopOnBlur is what actually implements that reset. A notification
+      // tap pushes a detail screen onto the tab's stack (e.g. CareerProof or
+      // NewsDetail), and without this the tab kept that stack, so every later
+      // visit reopened the detail screen instead of the tab's home. NOTE:
+      // `unmountOnBlur` used to be here, but it was removed in React
+      // Navigation v7 and is silently ignored, so it never reset anything.
       backBehavior="initialRoute"
+      // Re-tapping the tab you're already on jumps to that tab's root
+      // screen — Material's rule ("tapping on the active action in the
+      // bottom navigation bar will navigate the user to the top of the
+      // view") and the iOS convention. The installed React Navigation
+      // ignores a press on the focused tab entirely (BottomTabBar only
+      // dispatches when `!focused`), so this listener is the only way back
+      // to a tab's home without switching away first. It only acts when
+      // the pressed tab is already focused: switching TO a tab must keep
+      // its stack so notification deep links still land on their screen.
+      screenListeners={({ navigation }) => ({
+        tabPress: () => {
+          if (!navigation.isFocused()) return;
+
+          const tabState = navigation.getState();
+          const current = tabState.routes[tabState.index];
+          const nested = current?.state;
+
+          // Same guards popToTopOnBlur uses in BottomTabView: only pop a
+          // nested stack that actually has something above its root.
+          if (
+            nested?.type === 'stack' &&
+            nested.key &&
+            (nested.index ?? nested.routes.length - 1) > 0
+          ) {
+            navigation.dispatch({
+              ...StackActions.popToTop(),
+              target: nested.key,
+            });
+          }
+        },
+      })}
       screenOptions={({ route }) => ({
         headerShown: false,
-        unmountOnBlur: true,
+        popToTopOnBlur: true,
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
