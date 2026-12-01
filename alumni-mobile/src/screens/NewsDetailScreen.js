@@ -25,6 +25,7 @@ import Skeleton from '../components/ui/Skeleton';
 import ImageViewer from '../components/ImageViewer';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import { useTheme } from '../theme/ThemeContext';
 import { alert as appAlert } from '../components/AppAlert';
 import KebabMenu from '../components/KebabMenu';
@@ -93,6 +94,7 @@ export default function NewsDetailScreen({ route, navigation }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedThreads, setExpandedThreads] = useState({});
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [viewerImage, setViewerImage] = useState(null);
   const [imgRatio, setImgRatio] = useState(16 / 10);
@@ -133,6 +135,7 @@ export default function NewsDetailScreen({ route, navigation }) {
   async function fetchDetail() {
     try {
       setNotFound(false);
+      setLoadError(null);
       const res = await apiClient.get(`/News/${newsId}`);
       setNews(res.data);
       // Size the hero image to its real aspect ratio so posters and
@@ -150,7 +153,7 @@ export default function NewsDetailScreen({ route, navigation }) {
       if (err.response?.status === 404) {
         setNotFound(true);
       } else {
-        appAlert('Error', 'Could not load this post.');
+        setLoadError(err);
       }
     }
   }
@@ -291,6 +294,23 @@ export default function NewsDetailScreen({ route, navigation }) {
   }
 
   if (!news) {
+    if (loadError) {
+      return (
+        <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
+        <AppBackground />
+        <AppHeader title="Post" navigation={navigation} showBack />
+        <LoadError
+          error={loadError}
+          message="Couldn't load this post. Check your connection and try again."
+          onRetry={() => {
+            setIsLoading(true);
+            fetchDetail().finally(() => setIsLoading(false));
+          }}
+          style={{ flex: 1 }}
+        />
+        </SafeAreaView>
+      );
+    }
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
       <AppBackground />

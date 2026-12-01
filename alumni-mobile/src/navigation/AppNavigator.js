@@ -291,6 +291,17 @@ function AppTabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         popToTopOnBlur: true,
+        // Mount every tab's stack at startup. A deep link into a tab that
+        // has never been visited (e.g. a news notification right after
+        // login) would otherwise build that stack from the navigate params
+        // alone — React Navigation's getStateFromParams produces a
+        // root-less stack containing only the target screen — so "back"
+        // immediately bubbled out to Home and the tab re-opened stuck on
+        // the detail screen. With every stack already initialized, the
+        // same navigate pushes the target onto the tab's real root instead
+        // (back → tab root → Home). Root screens fetch in useFocusEffect,
+        // so eager mounting costs no extra network requests.
+        lazy: false,
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.textMuted,
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },

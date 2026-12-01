@@ -11,9 +11,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { FileText, ChevronRight } from 'lucide-react-native';
 import apiClient from '../api/client';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import { useTheme } from '../theme/ThemeContext';
 import Skeleton from '../components/ui/Skeleton';
-import PrimaryButton from '../components/ui/PrimaryButton';
 
 export default function DocumentsScreen() {
   const { theme } = useTheme();
@@ -21,16 +21,16 @@ export default function DocumentsScreen() {
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
 
   async function fetchDocuments() {
     try {
       const res = await apiClient.get('/Documents/my-documents');
       setItems(res.data || []);
-      setLoadError(false);
+      setLoadError(null);
     } catch (err) {
-      setLoadError(true);
+      setLoadError(err);
     }
   }
 
@@ -142,12 +142,11 @@ export default function DocumentsScreen() {
         }
         ListEmptyComponent={
           loadError ? (
-            <View style={styles.emptyBlock}>
-              <Text style={[styles.emptyText, { color: c.text }]}>
-                Couldn't load your documents. Check your connection and try again.
-              </Text>
-              <PrimaryButton title="Retry" onPress={retryLoad} style={styles.retryButton} />
-            </View>
+            <LoadError
+              error={loadError}
+              message="Couldn't load your documents. Check your connection and try again."
+              onRetry={retryLoad}
+            />
           ) : (
             <Text style={[styles.emptyText, { color: c.text }]}>
               No documents on file yet. Contact the Alumni Office if you expect
@@ -206,6 +205,4 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   emptyText: { textAlign: 'center', marginTop: 40, paddingHorizontal: 20, fontSize: 13, lineHeight: 20 },
-  emptyBlock: { alignItems: 'center' },
-  retryButton: { marginTop: 14 },
 });

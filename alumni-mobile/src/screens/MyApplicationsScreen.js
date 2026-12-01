@@ -16,8 +16,8 @@ import apiClient from '../api/client';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
-import PrimaryButton from '../components/ui/PrimaryButton';
 import { useTheme } from '../theme/ThemeContext';
 import useSectionSwipe from '../hooks/useSectionSwipe';
 import SectionBodyTransition from '../components/SectionBodyTransition';
@@ -47,7 +47,7 @@ export default function MyApplicationsScreen({ navigation, route }) {
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   const [historyFor, setHistoryFor] = useState(null);
   const [history, setHistory] = useState([]);
@@ -63,9 +63,9 @@ export default function MyApplicationsScreen({ navigation, route }) {
     try {
       const res = await apiClient.get('/Jobs/my-applications');
       setItems(res.data || []);
-      setLoadError(false);
+      setLoadError(null);
     } catch (err) {
-      setLoadError(true);
+      setLoadError(err);
     }
   }
 
@@ -162,12 +162,11 @@ export default function MyApplicationsScreen({ navigation, route }) {
           }
           ListEmptyComponent={
             loadError ? (
-              <View style={styles.emptyBlock}>
-                <Text style={[styles.emptyText, { color: c.text }]}>
-                  Couldn't load your applications. Check your connection and try again.
-                </Text>
-                <PrimaryButton title="Retry" onPress={retryLoad} style={styles.retryButton} />
-              </View>
+              <LoadError
+                error={loadError}
+                message="Couldn't load your applications. Check your connection and try again."
+                onRetry={retryLoad}
+              />
             ) : (
               <Text style={[styles.emptyText, { color: c.text }]}>
                 You haven't applied to any jobs yet.
@@ -265,8 +264,6 @@ const styles = StyleSheet.create({
   timelineButton: { marginTop: 8, alignSelf: 'flex-start' },
   timelineText: { fontSize: 12, textDecorationLine: 'underline' },
   emptyText: { textAlign: 'center', marginTop: 40, fontSize: 13 },
-  emptyBlock: { alignItems: 'center' },
-  retryButton: { marginTop: 14 },
   modalBackdrop: { flex: 1, justifyContent: 'center', padding: 24 },
   modalBackdropTouch: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   modalBody: { padding: 16, maxHeight: '80%', borderRadius: 18 },

@@ -18,6 +18,7 @@ import { useTheme } from '../theme/ThemeContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import AutocompleteInput from '../components/AutocompleteInput';
 import AppBackground from '../components/AppBackground';
+import LoadError, { errorMessage } from '../components/LoadError';
 
 export default function JobPreferencesScreen({ navigation }) {
   const { theme } = useTheme();
@@ -29,6 +30,8 @@ export default function JobPreferencesScreen({ navigation }) {
   const [preferredLocation, setPreferredLocation] = useState('');
   const [isOpenToWork, setIsOpenToWork] = useState(false);
   const [hasSetPreferencesBefore, setHasSetPreferencesBefore] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
 
   const { markSaved, resetDirty, discardDialog } = useUnsavedChangesGuard(navigation, [
     preferredJobTitle, preferredIndustry, preferredLocation, isOpenToWork,
@@ -46,14 +49,16 @@ export default function JobPreferencesScreen({ navigation }) {
       } else {
         setHasSetPreferencesBefore(false);
       }
+      setLoadError(null);
       resetDirty();
     } catch (err) {
       // No saved preferences yet returns 404 — that is not an error.
       if (err.response?.status === 404) {
         setHasSetPreferencesBefore(false);
+        setLoadError(null);
         resetDirty();
       } else {
-        appAlert('Error', 'Could not load job preferences.');
+        setLoadError(err);
       }
     }
   }
@@ -83,9 +88,10 @@ export default function JobPreferencesScreen({ navigation }) {
       });
       markSaved();
       setHasSetPreferencesBefore(true);
+      setSaveError(null);
       appAlert('Saved', 'Job preferences updated.');
     } catch (err) {
-      appAlert('Error', 'Could not save job preferences.');
+      setSaveError(errorMessage(err, 'Could not save job preferences.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -109,6 +115,23 @@ export default function JobPreferencesScreen({ navigation }) {
             <Skeleton width="100%" height={48} borderRadius={10} />
           </View>
         </ScrollView>
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+        <AppBackground />
+        <LoadError
+          error={loadError}
+          message="Couldn't load job preferences. Check your connection and try again."
+          onRetry={() => {
+            setIsLoading(true);
+            fetchPreferences().finally(() => setIsLoading(false));
+          }}
+          style={{ flex: 1 }}
+        />
       </View>
     );
   }
@@ -164,6 +187,9 @@ export default function JobPreferencesScreen({ navigation }) {
         />
       </View>
 
+      {saveError && (
+        <Text style={[styles.saveError, { color: c.danger }]}>{saveError}</Text>
+      )}
       <PrimaryButton
         title="Save"
         onPress={handleSave}
@@ -184,6 +210,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   noticeText: { fontSize: 12, marginBottom: 12 },
+  saveError: { fontSize: 13, textAlign: 'center', marginTop: 16 },
   label: { fontSize: 12, marginTop: 12, marginBottom: 4 },
   input: {
     borderWidth: 1,

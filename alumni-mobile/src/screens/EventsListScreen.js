@@ -6,11 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import apiClient from '../api/client';
 import { assetUrl } from '../utils/media';
 import { useAuth } from '../context/AuthContext';
-import { alert as appAlert } from '../components/AppAlert';
 import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError, { errorMessage } from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
 import useSectionSwipe from '../hooks/useSectionSwipe';
@@ -33,6 +33,8 @@ export default function EventsListScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [rsvpError, setRsvpError] = useState(null);
   const [search, setSearch] = useState('');
   // Focus callbacks are stable, so mirror search in a ref for silent refetches.
   const searchRef = useRef('');
@@ -51,9 +53,10 @@ export default function EventsListScreen({ navigation, route }) {
         : '/Events?page=1';
       const res = await apiClient.get(query);
       setEvents(res.data.items || []);
+      setLoadError(null);
     } catch (err) {
-      const message = err.response?.data?.message || 'Could not load events.';
-      appAlert('Error', message);
+      // Inline state instead of a popup; silent refetches keep last good data.
+      setLoadError(err);
     } finally {
       setLoading(false);
     }
@@ -78,6 +81,7 @@ export default function EventsListScreen({ navigation, route }) {
     try {
       const res = await apiClient.post(`/Events/${event.id}/rsvp`);
       const rsvped = res.data.rsvped;
+      setRsvpError(null);
       setEvents((prev) =>
         prev.map((e) =>
           e.id === event.id
@@ -90,8 +94,7 @@ export default function EventsListScreen({ navigation, route }) {
         )
       );
     } catch (err) {
-      const message = err.response?.data?.message || 'Could not update RSVP.';
-      appAlert('Error', message);
+      setRsvpError(errorMessage(err, 'Could not update RSVP.'));
     } finally {
       setTogglingId(null);
     }
@@ -181,6 +184,9 @@ export default function EventsListScreen({ navigation, route }) {
             onClear={clearSearch}
           />
         </View>
+        {rsvpError && (
+          <Text style={[styles.errorText, { color: c.danger }]}>{rsvpError}</Text>
+        )}
         {loading ? (
           <View style={styles.skeletonList}>
           {[0, 1, 2].map((i) => (
@@ -198,6 +204,16 @@ export default function EventsListScreen({ navigation, route }) {
             </View>
           ))}
           </View>
+        ) : loadError && events.length === 0 ? (
+          <LoadError
+            error={loadError}
+            message="Couldn't load events. Check your connection and try again."
+            onRetry={() => {
+              setLoading(true);
+              loadEvents(search);
+            }}
+            style={{ flex: 1 }}
+          />
         ) : (
           <FlatList
           style={styles.list}
@@ -277,4 +293,5 @@ const styles = StyleSheet.create({
   },
   rsvpText: { fontSize: 13 },
   infoText: { fontSize: 14, textAlign: 'center' },
+  errorText: { fontSize: 13, textAlign: 'center', paddingHorizontal: 16, paddingBottom: 4 },
 });

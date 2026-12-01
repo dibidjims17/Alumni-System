@@ -18,8 +18,8 @@ import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
-import PrimaryButton from '../components/ui/PrimaryButton';
 import useSectionSwipe from '../hooks/useSectionSwipe';
 import SectionBodyTransition from '../components/SectionBodyTransition';
 
@@ -43,7 +43,7 @@ export default function JobsListScreen({ navigation, route }) {
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [search, setSearch] = useState('');
   // Focus callbacks are stable, so mirror search in a ref for silent refetches.
   const searchRef = useRef('');
@@ -57,9 +57,9 @@ export default function JobsListScreen({ navigation, route }) {
         : '/Jobs?page=1';
       const res = await apiClient.get(query);
       setItems(res.data.items || []);
-      setLoadError(false);
+      setLoadError(null);
     } catch (err) {
-      setLoadError(true);
+      setLoadError(err);
     }
   }
 
@@ -232,12 +232,11 @@ export default function JobsListScreen({ navigation, route }) {
           }
           ListEmptyComponent={
             loadError ? (
-              <View style={styles.emptyBlock}>
-                <Text style={[styles.emptyText, { color: c.text }]}>
-                  Couldn't load jobs. Check your connection and try again.
-                </Text>
-                <PrimaryButton title="Retry" onPress={retryLoad} style={styles.retryButton} />
-              </View>
+              <LoadError
+                error={loadError}
+                message="Couldn't load jobs. Check your connection and try again."
+                onRetry={retryLoad}
+              />
             ) : (
               <Text style={[styles.emptyText, { color: c.text }]}>
                 {search.trim() ? 'No jobs match your search.' : 'No jobs posted yet.'}
@@ -294,7 +293,5 @@ const styles = StyleSheet.create({
   },
   tagText: { fontSize: 11, fontWeight: '600' },
   emptyText: { textAlign: 'center', marginTop: 40 },
-  emptyBlock: { alignItems: 'center' },
-  retryButton: { marginTop: 14 },
   infoText: { fontSize: 13, textAlign: 'center' },
 });

@@ -24,6 +24,7 @@ import apiClient from '../api/client';
 import { useTheme } from '../theme/ThemeContext';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import SectionTabs from '../components/SectionTabs';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import Skeleton from '../components/ui/Skeleton';
@@ -86,15 +87,15 @@ export default function CareerHomeScreen({ navigation, route }) {
   const [record, setRecord] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   async function loadCareer() {
     try {
       const response = await apiClient.get('/Career/my-record');
       setRecord(response.data || null);
-      setLoadError(false);
-    } catch {
-      setLoadError(true);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err);
     }
   }
 
@@ -149,12 +150,13 @@ export default function CareerHomeScreen({ navigation, route }) {
             <Skeleton width="90%" height={14} style={{ marginBottom: 18 }} />
             <Skeleton width="100%" height={46} borderRadius={10} />
           </View>
-        ) : loadError ? (
+        ) : loadError && !record ? (
           <View style={[styles.careerCard, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <CircleAlert size={26} color={c.danger} />
-            <Text style={[styles.errorTitle, { color: c.text }]}>Couldn't load your career record</Text>
-            <Text style={[styles.errorText, { color: c.textMuted }]}>Check your connection and try again.</Text>
-            <PrimaryButton title="Retry" onPress={retry} style={styles.primaryAction} />
+            <LoadError
+              error={loadError}
+              message="Couldn't load your career record. Check your connection and try again."
+              onRetry={retry}
+            />
           </View>
         ) : (
           <View style={[styles.careerCard, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -257,8 +259,6 @@ const styles = StyleSheet.create({
   reviewNoteLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   reviewNoteText: { fontSize: 13, lineHeight: 19, marginTop: 3 },
   primaryAction: { marginTop: 16 },
-  errorTitle: { fontSize: 16, fontWeight: '700', marginTop: 10 },
-  errorText: { fontSize: 13, lineHeight: 19, marginTop: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '700', marginTop: 24, marginBottom: 10 },
   actionList: { gap: 10 },
   actionRow: {

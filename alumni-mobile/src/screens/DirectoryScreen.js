@@ -13,13 +13,13 @@ import {
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { alert as appAlert } from '../components/AppAlert';
 import apiClient from '../api/client';
 import { API_BASE_URL } from '../config';
 import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
 import useSectionSwipe from '../hooks/useSectionSwipe';
@@ -54,6 +54,7 @@ export default function DirectoryScreen({ navigation, route }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const pageRef = useRef(1);
   // Focus callbacks are stable, so mirror filters in refs for silent refetches.
   const searchRef = useRef('');
@@ -96,11 +97,11 @@ export default function DirectoryScreen({ navigation, route }) {
       }
       setTotal(res.data.total || 0);
       pageRef.current = targetPage;
+      setLoadError(null);
     } catch (err) {
       // Silent refetch failures keep the last good list on screen.
       if (silent) return;
-      const message = err.response?.data?.message || 'Could not load directory.';
-      appAlert('Error', message);
+      setLoadError(err);
     } finally {
       setIsLoading(false);
       setIsLoadingMore(false);
@@ -249,6 +250,13 @@ export default function DirectoryScreen({ navigation, route }) {
             </View>
           ))}
         </View>
+      ) : loadError && items.length === 0 ? (
+        <LoadError
+          error={loadError}
+          message="Couldn't load alumni. Check your connection and try again."
+          onRetry={() => loadDirectory(true, search, program)}
+          style={{ flex: 1 }}
+        />
       ) : (
         <FlatList
           data={items}

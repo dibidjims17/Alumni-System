@@ -20,6 +20,7 @@ import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError, { errorMessage } from '../components/LoadError';
 import ImageViewer from '../components/ImageViewer';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
@@ -74,7 +75,9 @@ export default function NewsListScreen({ navigation, route }) {
       setItems(res.data.items || []);
       setError(null);
     } catch (err) {
-      setError('Could not load news. Pull down to try again.');
+      // Inline state instead of a popup; a failed silent refetch keeps
+      // the last good feed on screen with a small banner.
+      setError(err);
     }
   }
 
@@ -310,7 +313,11 @@ export default function NewsListScreen({ navigation, route }) {
       <AppHeader title="Community" navigation={navigation} />
       <SectionTabs items={tabs} active="NewsList" navigation={navigation} />
       <SectionBodyTransition route={route} panHandlers={swipeHandlers}>
-        {error && <Text style={[styles.errorText, { color: c.danger }]}>{error}</Text>}
+        {error && items.length > 0 && (
+          <Text style={[styles.errorText, { color: c.danger }]}>
+            {errorMessage(error, 'Could not load news. Pull down to try again.')}
+          </Text>
+        )}
         <View style={styles.searchRow}>
           <SearchBar
             placeholder="Search news"
@@ -359,6 +366,16 @@ export default function NewsListScreen({ navigation, route }) {
             </View>
           ))}
           </View>
+        ) : error && items.length === 0 ? (
+          <LoadError
+            error={error}
+            message="Couldn't load news. Check your connection and try again."
+            onRetry={() => {
+              setIsLoading(true);
+              fetchNews(search).finally(() => setIsLoading(false));
+            }}
+            style={{ flex: 1 }}
+          />
         ) : (
           <FlatList
           data={items}

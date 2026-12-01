@@ -24,8 +24,8 @@ import { useTheme } from '../theme/ThemeContext';
 import ProfileCompleteness, { computeCompleteness } from '../components/ProfileCompleteness';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
-import PrimaryButton from '../components/ui/PrimaryButton';
 import { alert as appAlert } from '../components/AppAlert';
 
 const SERVER_ROOT = API_BASE_URL.replace('/api', '');
@@ -57,16 +57,16 @@ export default function ProfileScreen({ navigation }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isUpdatingPicture, setIsUpdatingPicture] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
 
   async function fetchProfile() {
     try {
       const res = await apiClient.get('/Profile');
       setProfile(res.data);
-      setLoadError(false);
+      setLoadError(null);
     } catch (err) {
-      // Surfaced as an error state with a Retry button instead of a popup.
-      setLoadError(true);
+      // Surfaced as an inline error state with a Retry button instead of a popup.
+      setLoadError(err);
     }
   }
 
@@ -226,12 +226,12 @@ export default function ProfileScreen({ navigation }) {
       <SafeAreaView style={[styles.safe, { backgroundColor: 'transparent' }]} edges={['top']}>
         <AppBackground />
         <AppHeader title="Profile" navigation={navigation} />
-        <View style={styles.errorBlock}>
-          <Text style={[styles.errorText, { color: c.textMuted }]}>
-            Couldn't load your profile. Check your connection and try again.
-          </Text>
-          <PrimaryButton title="Retry" onPress={loadAll} style={styles.retryButton} />
-        </View>
+        <LoadError
+          error={loadError}
+          message="Couldn't load your profile. Check your connection and try again."
+          onRetry={loadAll}
+          style={{ flex: 1 }}
+        />
       </SafeAreaView>
     );
   }
@@ -581,15 +581,6 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   content: { padding: 16, paddingBottom: 40 },
-  errorBlock: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-    gap: 14,
-  },
-  errorText: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  retryButton: { alignSelf: 'stretch' },
   card: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,

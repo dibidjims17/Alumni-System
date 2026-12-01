@@ -15,6 +15,7 @@ import apiClient from '../api/client';
 import { alert as appAlert } from '../components/AppAlert';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError, { errorMessage } from '../components/LoadError';
 import { formatSalary, deadlineInfo } from '../utils/jobs';
 import { useTheme } from '../theme/ThemeContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -31,6 +32,8 @@ export default function JobDetailScreen({ route, navigation }) {
   const [attachResume, setAttachResume] = useState(true);
   const [myApplication, setMyApplication] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [applyError, setApplyError] = useState(null);
   const [hasResume, setHasResume] = useState(null);
 
   async function handleRefresh() {
@@ -42,6 +45,7 @@ export default function JobDetailScreen({ route, navigation }) {
   async function fetchJob() {
     try {
       setNotFound(false);
+      setLoadError(null);
       const res = await apiClient.get(`/Jobs/${jobId}`);
       setJob(res.data);
 
@@ -56,7 +60,7 @@ export default function JobDetailScreen({ route, navigation }) {
       if (err.response?.status === 404) {
         setNotFound(true);
       } else {
-        appAlert('Error', 'Could not load job details.');
+        setLoadError(err);
       }
     }
   }
@@ -91,11 +95,11 @@ export default function JobDetailScreen({ route, navigation }) {
     setIsApplying(true);
     try {
       await apiClient.post(`/Jobs/${jobId}/apply`, { attachResume });
+      setApplyError(null);
       await fetchJob();
       appAlert('Applied', 'Your application has been submitted.');
     } catch (err) {
-      const message = err.response?.data?.message || 'Could not submit application.';
-      appAlert('Error', message);
+      setApplyError(errorMessage(err, 'Could not submit application.'));
     } finally {
       setIsApplying(false);
     }
@@ -131,6 +135,23 @@ export default function JobDetailScreen({ route, navigation }) {
   }
 
   if (!job) {
+    if (loadError) {
+      return (
+        <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
+        <AppBackground />
+        <AppHeader title="Job Details" navigation={navigation} showBack />
+        <LoadError
+          error={loadError}
+          message="Couldn't load this job. Check your connection and try again."
+          onRetry={() => {
+            setIsLoading(true);
+            fetchJob().finally(() => setIsLoading(false));
+          }}
+          style={{ flex: 1 }}
+        />
+        </SafeAreaView>
+      );
+    }
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
       <AppBackground />
@@ -263,6 +284,9 @@ export default function JobDetailScreen({ route, navigation }) {
             loading={isApplying}
             style={styles.applyButton}
           />
+          {applyError && (
+            <Text style={[styles.applyError, { color: c.danger }]}>{applyError}</Text>
+          )}
         </View>
       ) : (
         <View style={[styles.statusCard, { backgroundColor: c.primaryTint }]}>
@@ -335,6 +359,7 @@ const styles = StyleSheet.create({
   applyButton: {
     marginTop: 4,
   },
+  applyError: { fontSize: 12, textAlign: 'center', marginTop: 8 },
   statusCard: {
     borderRadius: 12,
     padding: 14,

@@ -14,9 +14,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import apiClient from '../api/client';
 import { assetUrl } from '../utils/media';
-import { alert as appAlert } from '../components/AppAlert';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
+import LoadError, { errorMessage } from '../components/LoadError';
 import ImageViewer from '../components/ImageViewer';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
@@ -30,12 +30,15 @@ export default function EventDetailScreen({ route, navigation }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [rsvpError, setRsvpError] = useState(null);
   const [viewerImage, setViewerImage] = useState(null);
   const [imgRatio, setImgRatio] = useState(16 / 10);
 
   async function fetchEvent() {
     try {
       setNotFound(false);
+      setLoadError(null);
       const res = await apiClient.get(`/Events/${eventId}`);
       setEvent(res.data);
       // Size the flyer to its real aspect ratio so a portrait poster is not
@@ -53,7 +56,7 @@ export default function EventDetailScreen({ route, navigation }) {
       if (err.response?.status === 404) {
         setNotFound(true);
       } else {
-        appAlert('Error', 'Could not load this event.');
+        setLoadError(err);
       }
     }
   }
@@ -71,6 +74,7 @@ export default function EventDetailScreen({ route, navigation }) {
     try {
       const res = await apiClient.post(`/Events/${event.id}/rsvp`);
       const rsvped = res.data.rsvped;
+      setRsvpError(null);
       setEvent((prev) =>
         prev
           ? {
@@ -81,8 +85,7 @@ export default function EventDetailScreen({ route, navigation }) {
           : prev
       );
     } catch (err) {
-      const message = err.response?.data?.message || 'Could not update RSVP.';
-      appAlert('Error', message);
+      setRsvpError(errorMessage(err, 'Could not update RSVP.'));
     } finally {
       setIsToggling(false);
     }
@@ -124,6 +127,23 @@ export default function EventDetailScreen({ route, navigation }) {
   }
 
   if (!event) {
+    if (loadError) {
+      return (
+        <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
+        <AppBackground />
+        <AppHeader title="Event Details" navigation={navigation} showBack />
+        <LoadError
+          error={loadError}
+          message="Couldn't load this event. Check your connection and try again."
+          onRetry={() => {
+            setIsLoading(true);
+            fetchEvent().finally(() => setIsLoading(false));
+          }}
+          style={{ flex: 1 }}
+        />
+        </SafeAreaView>
+      );
+    }
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
       <AppBackground />
@@ -223,6 +243,9 @@ export default function EventDetailScreen({ route, navigation }) {
             </Text>
           )}
         </TouchableOpacity>
+        {rsvpError && (
+          <Text style={[styles.rsvpError, { color: c.danger }]}>{rsvpError}</Text>
+        )}
       </View>
     </ScrollView>
     <ImageViewer imageUrl={viewerImage} onClose={() => setViewerImage(null)} />
@@ -288,4 +311,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rsvpText: { fontSize: 14 },
+  rsvpError: { fontSize: 12, textAlign: 'center', marginTop: 8 },
 });

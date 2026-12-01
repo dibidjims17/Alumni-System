@@ -12,10 +12,10 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import apiClient from '../api/client';
 import AppBackground from '../components/AppBackground';
+import LoadError from '../components/LoadError';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import Skeleton from '../components/ui/Skeleton';
-import PrimaryButton from '../components/ui/PrimaryButton';
 import { alert as appAlert } from '../components/AppAlert';
 
 export default function NotificationsScreen({ navigation }) {
@@ -26,16 +26,16 @@ export default function NotificationsScreen({ navigation }) {
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
 
   async function fetchNotifications() {
     try {
       const res = await apiClient.get('/Notification');
       setItems(res.data || []);
-      setLoadError(false);
+      setLoadError(null);
     } catch (err) {
-      setLoadError(true);
+      setLoadError(err);
     }
   }
 
@@ -198,12 +198,11 @@ export default function NotificationsScreen({ navigation }) {
         }
         ListEmptyComponent={
           loadError ? (
-            <View style={styles.emptyBlock}>
-              <Text style={[styles.emptyText, { color: c.text }]}>
-                Couldn't load notifications. Check your connection and try again.
-              </Text>
-              <PrimaryButton title="Retry" onPress={retryLoad} style={styles.retryButton} />
-            </View>
+            <LoadError
+              error={loadError}
+              message="Couldn't load notifications. Check your connection and try again."
+              onRetry={retryLoad}
+            />
           ) : (
             <Text style={[styles.emptyText, { color: c.text }]}>No notifications yet.</Text>
           )
@@ -230,8 +229,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   listContent: { padding: 16 },
-  emptyBlock: { alignItems: 'center' },
-  retryButton: { marginTop: 14 },
   card: {
     padding: 12,
     marginBottom: 12,
