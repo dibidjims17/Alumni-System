@@ -14,7 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBlobUtil from 'react-native-blob-util';
-import Pdf from 'react-native-pdf';
+import PdfPreview from '../components/PdfPreview';
 import { Download, Trash2 } from 'lucide-react-native';
 import apiClient from '../api/client';
 import Skeleton from '../components/ui/Skeleton';
@@ -42,6 +42,16 @@ export default function ResumeScreen({ navigation }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
+  // Web preview blob URL: revoked when a new one replaces it.
+  const previewUrlRef = React.useRef(null);
+
+  function rememberPreviewUrl(url) {
+    if (previewUrlRef.current && previewUrlRef.current !== url) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    previewUrlRef.current = url;
+  }
+
   const isGraduate = student?.schoolYear === 'Graduate';
   const isUploading = uploadAction !== null;
 
@@ -60,9 +70,20 @@ export default function ResumeScreen({ navigation }) {
     setIsDownloading(true);
     try {
       const token = await AsyncStorage.getItem('authToken');
-      const dest = `${RNBlobUtil.fs.dirs.CacheDir}/resume_${resumeId}.pdf`;
       const url = `${API_BASE_URL}/Resume/${resumeId}/download`;
 
+      if (Platform.OS === 'web') {
+        // Browsers can't write to disk: fetch the PDF into memory and keep
+        // an object URL for the embedded preview.
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Could not download resume.');
+        const objectUrl = URL.createObjectURL(await res.blob());
+        rememberPreviewUrl(objectUrl);
+        setLocalPdfPath(objectUrl);
+        return;
+      }
+
+      const dest = `${RNBlobUtil.fs.dirs.CacheDir}/resume_${resumeId}.pdf`;
       const res = await RNBlobUtil.fetch('GET', url, {
         Authorization: `Bearer ${token}`,
       });
@@ -100,7 +121,20 @@ export default function ResumeScreen({ navigation }) {
       const token = await AsyncStorage.getItem('authToken');
       const url = `${API_BASE_URL}/Resume/${activeResume.id}/download`;
       const fileName = activeResume.fileName || 'resume.pdf';
-      if (Platform.OS === 'android') {
+      if (Platform.OS === 'web') {
+        // Browsers save through an anchor pointing at a blob URL.
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Could not download resume.');
+        const href = URL.createObjectURL(await res.blob());
+        const anchor = document.createElement('a');
+        anchor.href = href;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+        appAlert('Downloaded', `${fileName} saved to your downloads.`);
+      } else if (Platform.OS === 'android') {
         const { config, fs } = RNBlobUtil;
         await config({
           fileCache: false,
@@ -294,11 +328,7 @@ export default function ResumeScreen({ navigation }) {
             {isDownloading ? (
               <ActivityIndicator size="large" />
             ) : localPdfPath ? (
-              <Pdf
-                source={{ uri: localPdfPath }}
-                style={styles.pdf}
-                onError={(err) => console.log('PDF RENDER ERROR:', err)}
-              />
+              <PdfPreview uri={localPdfPath} style={styles.pdf} />
             ) : (
               <Text style={[styles.infoText, { color: c.textMuted }]}>Could not load PDF preview.</Text>
             )}

@@ -1,6 +1,7 @@
 // src/api/client.js
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../config';
+import { appendUpload } from '../utils/uploads';
 
 // Tiny event bus so the auth context can react to expired/invalid tokens.
 const unauthorizedListeners = new Set();
@@ -65,11 +66,7 @@ async function request(method, path, body) {
 
 async function uploadFile(path, fileUri, fileName, mimeType) {
   const formData = new FormData();
-  formData.append('file', {
-    uri: fileUri,
-    name: fileName,
-    type: mimeType,
-  });
+  await appendUpload(formData, 'file', fileUri, fileName, mimeType);
   return uploadForm(path, formData);
 }
 

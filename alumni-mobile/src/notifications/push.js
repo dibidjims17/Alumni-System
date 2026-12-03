@@ -8,6 +8,8 @@ let currentPushToken = null;
 
 // Called once at app start so notifications appear while the app is foregrounded.
 export function setupNotificationHandler() {
+  // Browsers have no push notifications — nothing to set up on web.
+  if (Platform.OS === 'web') return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -47,6 +49,7 @@ async function obtainExpoPushToken() {
 // Fetches this device's Expo token and stores it on the backend for the
 // logged-in student. Returns null if permissions were denied.
 export async function registerDevicePushToken() {
+  if (Platform.OS === 'web') return null;
   try {
     const token = await obtainExpoPushToken();
     if (!token) return null;

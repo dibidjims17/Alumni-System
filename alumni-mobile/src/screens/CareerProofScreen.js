@@ -20,6 +20,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as DocumentPicker from 'expo-document-picker';
 import { BadgeCheck, Clock, XCircle, Target } from 'lucide-react-native';
 import apiClient from '../api/client';
+import { appendUpload } from '../utils/uploads';
 import AppBackground from '../components/AppBackground';
 import AppHeader from '../components/AppHeader';
 import Skeleton from '../components/ui/Skeleton';
@@ -216,18 +217,22 @@ export default function CareerProofScreen({ navigation }) {
 
       // Omitted files fall back to the copies already on file server-side.
       if (certificate) {
-        formData.append('certificate', {
-          uri: certificate.uri,
-          name: certificate.name,
-          type: certificate.mimeType || 'image/jpeg',
-        });
+        await appendUpload(
+          formData,
+          'certificate',
+          certificate.uri,
+          certificate.name,
+          certificate.mimeType || 'image/jpeg'
+        );
       }
       if (workId) {
-        formData.append('workId', {
-          uri: workId.uri,
-          name: workId.name,
-          type: workId.mimeType || 'image/jpeg',
-        });
+        await appendUpload(
+          formData,
+          'workId',
+          workId.uri,
+          workId.name,
+          workId.mimeType || 'image/jpeg'
+        );
       }
 
       const res = await apiClient.uploadForm('/Career/proof', formData);

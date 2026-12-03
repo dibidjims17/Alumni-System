@@ -15,6 +15,7 @@ import {
   Platform,
   Image,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { MapPin, CalendarDays, Users } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +33,14 @@ export default function LoginScreen({ navigation }) {
   const { login, loginWithGoogle } = useAuth();
   const { theme, isDark } = useTheme();
   const c = theme.colors;
+
+  // Adaptive layout: the whole login must fit on screen without scrolling.
+  // Landscape: hero + form side by side. Portrait: a slim brand header
+  // (logo + name + badge) sits on top of the form card so the input
+  // fields are the focus. Short viewports use a denser compact variant.
+  const { width, height } = useWindowDimensions();
+  const sideBySide = width > height;
+  const compact = sideBySide ? height < 520 : height < 645;
 
   async function handleLogin() {
     if (!identifier.trim() || !password) {
@@ -73,7 +82,7 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: 'transparent' }]}
+      style={[styles.container, compact && styles.containerCompact, { backgroundColor: 'transparent' }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <AppBackground />
@@ -83,134 +92,161 @@ export default function LoginScreen({ navigation }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Hero — school-portal style art panel ─────────────────── */}
-        <View style={styles.hero}>
-          <View style={[styles.heroBlob, { top: -56, right: -36 }]} />
-          <View style={[styles.heroBlob, styles.heroBlobAlt, { bottom: -48, left: -30 }]} />
-
-          <View style={styles.brandRow}>
-            <Image
-              source={require('../../assets/schoolLogo.png')}
-              style={styles.brandLogo}
-              resizeMode="contain"
-            />
-            <View>
-              <Text style={styles.brandName}>Reunio</Text>
-              <Text style={styles.brandSub}>Alumni Connect</Text>
-            </View>
-          </View>
-
-          <View style={styles.badge}>
-            <MapPin size={12} color="#F2F6EE" />
-            <Text style={styles.badgeText}>ALUMNI PORTAL</Text>
-          </View>
-
-          <Text style={styles.heroTitle}>
-            Less distance.{'\n'}
-            <Text style={styles.heroTitleAccent}>More reunion.</Text>
-          </Text>
-
-          <Text style={styles.heroCopy}>
-            From your batchmates to your next reunion — your alumni life, connected.
-          </Text>
-
-          <View style={styles.featureList}>
-            <View style={styles.featureRow}>
-              <View style={styles.featureIcon}>
-                <CalendarDays size={13} color="#CFE8D8" />
-              </View>
-              <Text style={styles.featureText}>Reunions &amp; events, all in one place</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <View style={styles.featureIcon}>
-                <Users size={13} color="#CFE8D8" />
-              </View>
-              <Text style={styles.featureText}>Find your batch, stay in touch</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ── Form card ────────────────────────────────────────────── */}
-        <View
-          style={[
-            styles.formCard,
-            { backgroundColor: c.surface, borderColor: c.border, shadowColor: c.shadow },
-            isDark && { shadowOpacity: 0.35 },
-          ]}
-        >
-          <View style={styles.labelRow}>
-            <View style={[styles.labelBar, { backgroundColor: c.warning }]} />
-            <Text style={[styles.formLabel, { color: c.warning }]}>ALUMNI ACCESS</Text>
-          </View>
-          <Text style={[styles.formTitle, { color: c.text }]}>Welcome back</Text>
-          <Text style={[styles.formSub, { color: c.textMuted }]}>
-            Sign in to stay connected to your alumni community.
-          </Text>
-
-          <TextInput
+        <View style={[sideBySide ? styles.cardsRow : styles.cardsStacked]}>
+          {/* ── Hero — school-portal style art panel ─────────────────── */}
+          <View
             style={[
-              styles.input,
-              { backgroundColor: c.surface, borderColor: c.border, color: c.text },
+              styles.hero,
+              sideBySide && styles.heroCol,
+              compact && styles.heroCompact,
             ]}
-            placeholder="Alumni Number or Email"
-            placeholderTextColor={c.placeholder}
-            value={identifier}
-            onChangeText={setIdentifier}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-
-          <PasswordField
-            placeholder="Password"
-            value={password}
-            onChangeText={setPassword}
-            style={{ marginBottom: 14, borderRadius: 10 }}
-          />
-
-          <TouchableOpacity
-            style={[styles.button, { backgroundColor: c.primary }]}
-            onPress={handleLogin}
-            disabled={isSubmitting}
-            activeOpacity={0.85}
           >
-            {isSubmitting ? (
-              <ActivityIndicator color={c.onPrimary} />
-            ) : (
-              <Text style={[styles.buttonText, { color: c.onPrimary }]}>Log In</Text>
-            )}
-          </TouchableOpacity>
+            <View style={[styles.heroBlob, { top: -56, right: -36 }]} />
+            <View style={[styles.heroBlob, styles.heroBlobAlt, { bottom: -48, left: -30 }]} />
 
-          <View style={styles.dividerRow}>
-            <View style={[styles.dividerLine, { backgroundColor: c.border }]} />
-            <Text style={[styles.dividerText, { color: c.textMuted }]}>or</Text>
-            <View style={[styles.dividerLine, { backgroundColor: c.border }]} />
+            <View style={styles.brandRow}>
+              <Image
+                source={require('../../assets/schoolLogo.png')}
+                style={[styles.brandLogo, compact && styles.brandLogoCompact]}
+                resizeMode="contain"
+              />
+              <View>
+                <Text style={styles.brandName}>Reunio</Text>
+                <Text style={styles.brandSub}>Alumni Connect</Text>
+              </View>
+            </View>
+
+            <View style={[styles.badge, compact && styles.badgeCompact]}>
+              <MapPin size={12} color="#F2F6EE" />
+              <Text style={styles.badgeText}>ALUMNI PORTAL</Text>
+            </View>
+
+            {sideBySide && (
+              <Text
+                style={[
+                  styles.heroTitle,
+                  sideBySide && styles.heroTitleCol,
+                  compact && styles.heroTitleCompact,
+                ]}
+              >
+                Less distance.{'\n'}
+                <Text style={styles.heroTitleAccent}>More reunion.</Text>
+              </Text>
+            )}
+
+            {sideBySide && (
+              <Text style={[styles.heroCopy, compact && styles.heroCopyCompact]}>
+                From your batchmates to your next reunion — your alumni life, connected.
+              </Text>
+            )}
+
+            {sideBySide && (
+              <View style={[styles.featureList, compact && styles.featureListCompact]}>
+                <View style={styles.featureRow}>
+                  <View style={styles.featureIcon}>
+                    <CalendarDays size={13} color="#CFE8D8" />
+                  </View>
+                  <Text style={styles.featureText}>Reunions &amp; events, all in one place</Text>
+                </View>
+                <View style={styles.featureRow}>
+                  <View style={styles.featureIcon}>
+                    <Users size={13} color="#CFE8D8" />
+                  </View>
+                  <Text style={styles.featureText}>Find your batch, stay in touch</Text>
+                </View>
+              </View>
+            )}
           </View>
 
-          <TouchableOpacity
+          {/* ── Form card ────────────────────────────────────────────── */}
+          <View
             style={[
-              styles.button,
-              styles.googleButton,
-              { borderColor: c.border, backgroundColor: c.surface },
+              styles.formCard,
+              sideBySide && styles.formCol,
+              !sideBySide && compact && styles.formCardCompact,
+              sideBySide && compact && styles.formColCompact,
+              { backgroundColor: c.surface, borderColor: c.border, shadowColor: c.shadow },
+              isDark && { shadowOpacity: 0.35 },
             ]}
-            onPress={handleGoogleLogin}
-            disabled={isGoogleSubmitting}
-            activeOpacity={0.85}
           >
-            {isGoogleSubmitting ? (
-              <ActivityIndicator color={c.primary} />
-            ) : (
-              <Text style={[styles.buttonText, { color: c.text }]}>Ⓖ  Continue with Google</Text>
-            )}
-          </TouchableOpacity>
-          {setupHint ? (
-            <Text style={[styles.setupHint, { color: c.textMuted }]}>{setupHint}</Text>
-          ) : null}
-
-          <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
-            <Text style={[styles.forgotPassword, { color: c.primary }]}>
-              Forgot Password?
+            <View style={styles.labelRow}>
+              <View style={[styles.labelBar, { backgroundColor: c.warning }]} />
+              <Text style={[styles.formLabel, { color: c.warning }]}>ALUMNI ACCESS</Text>
+            </View>
+            <Text style={[styles.formTitle, compact && styles.formTitleCompact, { color: c.text }]}>
+              Welcome back
             </Text>
-          </TouchableOpacity>
+            <Text style={[styles.formSub, compact && styles.formSubCompact, { color: c.textMuted }]}>
+              Sign in to stay connected to your alumni community.
+            </Text>
+
+            <TextInput
+              style={[
+                styles.input,
+                compact && styles.inputCompact,
+                { backgroundColor: c.surface, borderColor: c.border, color: c.text },
+              ]}
+              placeholder="Alumni Number or Email"
+              placeholderTextColor={c.placeholder}
+              value={identifier}
+              onChangeText={setIdentifier}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+
+            <PasswordField
+              placeholder="Password"
+              value={password}
+              onChangeText={setPassword}
+              style={{ marginBottom: compact ? 10 : 14, borderRadius: 10 }}
+            />
+
+            <TouchableOpacity
+              style={[styles.button, compact && styles.buttonCompact, { backgroundColor: c.primary }]}
+              onPress={handleLogin}
+              disabled={isSubmitting}
+              activeOpacity={0.85}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator color={c.onPrimary} />
+              ) : (
+                <Text style={[styles.buttonText, { color: c.onPrimary }]}>Log In</Text>
+              )}
+            </TouchableOpacity>
+
+            <View style={[styles.dividerRow, compact && styles.dividerCompact]}>
+              <View style={[styles.dividerLine, { backgroundColor: c.border }]} />
+              <Text style={[styles.dividerText, { color: c.textMuted }]}>or</Text>
+              <View style={[styles.dividerLine, { backgroundColor: c.border }]} />
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.button,
+                compact && styles.buttonCompact,
+                styles.googleButton,
+                { borderColor: c.border, backgroundColor: c.surface },
+              ]}
+              onPress={handleGoogleLogin}
+              disabled={isGoogleSubmitting}
+              activeOpacity={0.85}
+            >
+              {isGoogleSubmitting ? (
+                <ActivityIndicator color={c.primary} />
+              ) : (
+                <Text style={[styles.buttonText, { color: c.text }]}>Ⓖ  Continue with Google</Text>
+              )}
+            </TouchableOpacity>
+            {setupHint ? (
+              <Text style={[styles.setupHint, compact && styles.setupHintCompact, { color: c.textMuted }]}>{setupHint}</Text>
+            ) : null}
+
+            <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
+              <Text style={[styles.forgotPassword, compact && styles.forgotCompact, { color: c.primary }]}>
+                Forgot Password?
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -229,6 +265,95 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
+  },
+
+  // ── Adaptive layout (fit whole content without scrolling) ─────────
+  containerCompact: {
+    padding: 10,
+  },
+  // Wide/landscape: hero + form side by side, capped and centered.
+  cardsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+    maxWidth: 980,
+    alignSelf: 'center',
+  },
+  // Portrait: slim header + form card, capped for wide/narrow screens.
+  cardsStacked: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+  },
+  heroCol: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
+  heroTitleCol: {
+    fontSize: 26,
+    lineHeight: 32,
+  },
+  formCol: {
+    flex: 1,
+    marginTop: 0,
+    padding: 14,
+  },
+  formColCompact: {
+    padding: 10,
+  },
+  // Denser spacing for short viewports (stacked mode).
+  formCardCompact: {
+    marginTop: 10,
+    padding: 12,
+  },
+  heroCompact: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  brandLogoCompact: {
+    width: 38,
+    height: 38,
+  },
+  badgeCompact: {
+    marginTop: 10,
+    paddingVertical: 6,
+  },
+  heroTitleCompact: {
+    marginTop: 10,
+    fontSize: 24,
+    lineHeight: 29,
+  },
+  heroCopyCompact: {
+    marginTop: 6,
+  },
+  featureListCompact: {
+    marginTop: 8,
+    gap: 6,
+  },
+  formTitleCompact: {
+    marginTop: 4,
+    fontSize: 22,
+  },
+  formSubCompact: {
+    marginTop: 2,
+    marginBottom: 10,
+  },
+  inputCompact: {
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
+  buttonCompact: {
+    padding: 10,
+    marginTop: 6,
+  },
+  dividerCompact: {
+    marginVertical: 8,
+  },
+  forgotCompact: {
+    marginTop: 8,
+  },
+  setupHintCompact: {
+    marginTop: 6,
   },
 
   // ── Hero ──────────────────────────────────────────────────────────

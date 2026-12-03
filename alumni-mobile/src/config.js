@@ -1,4 +1,8 @@
-const LOCAL_IP = '10.14.135.128';
+// USB development: the phone reaches this machine through
+// `adb reverse tcp:5207 tcp:5207`, so the device's localhost is the PC's
+// API. For LAN testing from another device, set this back to the PC's
+// Wi-Fi IP (and drop the adb reverse).
+const LOCAL_IP = 'localhost';
 const PORT = '5207';
 
 // Expo CLI inlines statically referenced EXPO_PUBLIC_ variables. EAS preview

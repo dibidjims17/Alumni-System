@@ -1,7 +1,12 @@
 // src/navigation/AppNavigator.js
 import React from 'react';
-import { View, ActivityIndicator, StatusBar } from 'react-native';
-import { NavigationContainer, StackActions } from '@react-navigation/native';
+import { View, ActivityIndicator, StatusBar, Platform } from 'react-native';
+import {
+  NavigationContainer,
+  StackActions,
+  getStateFromPath,
+  getPathFromState,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Header, getHeaderTitle } from '@react-navigation/elements';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -48,6 +53,147 @@ const CommunityStackNav = createNativeStackNavigator();
 const CareerStackNav = createNativeStackNavigator();
 const ProfileStackNav = createNativeStackNavigator();
 const YearStackNav = createNativeStackNavigator();
+
+// The conditional roots each render a different set of root routes, so a
+// history entry that belongs to another root (e.g. /home after logout) can
+// never be applied — React Navigation logs a RESET error and window.location
+// ends up pointing at a screen the app isn't showing. Two module-level
+// guards below keep them in sync; both are inert on native.
+const ROOT_ROUTES = {
+  auth: ['Login', 'ForgotPassword', 'ResetPassword'],
+  changePassword: ['ChangePassword'],
+  tracer: ['TracerStudy'],
+  tabs: ['HomeTab', 'CommunityTab', 'CareerTab', 'ProfileTab', 'YearTab'],
+};
+// Which root is currently rendered — reassigned during render, before any
+// listener can fire, so the guards always read the freshly committed root.
+let activeRoot = 'auth';
+// Last path the navigator synced its state to (recorded by the
+// getPathFromState wrapper in LINKING below).
+let currentPath = '';
+
+const stateMatchesActiveRoot = (state) =>
+  !state?.routes?.length ||
+  state.routes.every((r) => ROOT_ROUTES[activeRoot].includes(r.name));
+
+// Browser-history integration for the web build (React Navigation `linking`).
+// Keeps window.location in sync with the navigator and lets browser
+// back/forward walk in-app screens instead of exiting the SPA. Defined at
+// module level so the object identity is stable across renders; the
+// container reads it through a ref that updates every render anyway.
+//
+// `enabled` is web-only: on native this prop is inert, so app-side
+// navigation (e.g. notification taps dispatching navigate()) is unchanged.
+// The config covers every screen in every conditional root (auth stack,
+// tracer/change-password gates, and the tabs) — routes missing from the
+// currently active root are filtered on rehydrate or ignored on popstate,
+// so a stale path can never crash the tree.
+const LINKING = {
+  enabled: Platform.OS === 'web',
+  config: {
+    screens: {
+      // Auth stack (shown when logged out)
+      Login: 'login',
+      ForgotPassword: 'forgot-password',
+      ResetPassword: 'reset-password',
+      // Single-screen gate roots rendered instead of the tabs
+      ChangePassword: 'change-password',
+      TracerStudy: 'tracer-study',
+      // Tabs — each tab's screens map to root-absolute paths (the tab
+      // navigator itself contributes no path segment).
+      HomeTab: {
+        screens: {
+          Home: 'home',
+          Notifications: 'notifications',
+        },
+      },
+      CommunityTab: {
+        screens: {
+          NewsList: 'news',
+          // Static path before the :param sibling — getStateFromPath sorts
+          // static segments ahead of params, but keep the order explicit.
+          SuggestPost: 'news/suggest',
+          EventsList: 'events',
+          EventDetail: 'events/:eventId',
+          Directory: 'directory',
+          NewsDetail: 'news/:newsId',
+        },
+      },
+      CareerTab: {
+        screens: {
+          CareerHome: 'career',
+          CareerProof: 'career/proof',
+          JobsList: 'career/jobs',
+          MyApplications: 'career/applications',
+          JobDetail: 'career/jobs/:jobId',
+        },
+      },
+      ProfileTab: {
+        screens: {
+          Profile: 'profile',
+          EditProfile: 'profile/edit',
+          ProfileWizard: 'profile/complete',
+          JobPreferences: 'profile/job-preferences',
+          EditSkills: 'profile/skills',
+          EditWorkExperience: 'profile/work-experience',
+          EditEducation: 'profile/education',
+          Resume: 'profile/resume',
+          Documents: 'profile/documents',
+          TracerStudy: 'profile/tracer-study',
+          YearCorrection: 'profile/year-correction',
+          ChangePassword: 'profile/change-password',
+        },
+      },
+      // Non-graduates swap Career/Profile for the Correction tab.
+      YearTab: {
+        screens: {
+          YearCorrection: 'correction',
+          ChangePassword: 'correction/change-password',
+        },
+      },
+    },
+  },
+  // Deep links and history pops that resolve to another root's screens —
+  // e.g. /home after logout, or /news while the tracer gate is up — return
+  // undefined so the container falls back to the active root's initial
+  // route instead of resetting to routes it doesn't render.
+  getStateFromPath: (path, options) => {
+    const state = getStateFromPath(path, options);
+    return stateMatchesActiveRoot(state) ? state : undefined;
+  },
+  // Record the path the current state maps to so the popstate guard below
+  // can rewrite stale entries to it.
+  getPathFromState: (state, options) => {
+    const path = getPathFromState(state, options);
+    currentPath = path;
+    return path;
+  },
+};
+
+// popstate guard — registered at module load, i.e. BEFORE useLinking's own
+// listener (which mounts with the container), so it runs first on every
+// browser back/forward. When the entry belongs to a different root than the
+// one on screen, rewrite it to the path the current state is synced to;
+// useLinking then reads the corrected URL and resets to a state the active
+// root can render (instead of a RESET error + a lying address bar).
+if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.__reunioPopstateGuard) {
+  window.__reunioPopstateGuard = true;
+  window.addEventListener('popstate', () => {
+    if (!currentPath) return;
+    const path = window.location.pathname + window.location.search;
+    if (path === currentPath) return;
+    let state;
+    try {
+      state = getStateFromPath(path, LINKING.config);
+    } catch {
+      return;
+    }
+    if (state && !stateMatchesActiveRoot(state)) {
+      // Preserve React Navigation's {id} state so its in-memory index stays valid.
+      window.history.replaceState(window.history.state, '', currentPath);
+    }
+  });
+}
 
 // Shared colors for the tab bar and stack headers.
 const TAB_ICONS = {
@@ -260,14 +406,19 @@ function AppTabs() {
       // Re-tapping the tab you're already on jumps to that tab's root
       // screen — Material's rule ("tapping on the active action in the
       // bottom navigation bar will navigate the user to the top of the
-      // view") and the iOS convention. The installed React Navigation
-      // ignores a press on the focused tab entirely (BottomTabBar only
-      // dispatches when `!focused`), so this listener is the only way back
-      // to a tab's home without switching away first. It only acts when
-      // the pressed tab is already focused: switching TO a tab must keep
-      // its stack so notification deep links still land on their screen.
+      // view") and the iOS convention. BottomTabBar ignores a press on the
+      // focused tab entirely (it only dispatches when `!focused`), and
+      // @react-navigation/native-stack has its own tabPress listener that
+      // fires the same popToTop one frame later — but against a stale
+      // state closure once we've already reset, so it lands on an
+      // already-rooted stack and logs a dev-only "POP_TO_TOP was not
+      // handled" warning. This listener therefore both performs the reset
+      // synchronously and calls preventDefault() so the library's
+      // duplicate dispatch is skipped. It only acts when the pressed tab
+      // is already focused: switching TO a tab must keep its stack so
+      // notification deep links still land on their screen.
       screenListeners={({ navigation }) => ({
-        tabPress: () => {
+        tabPress: (e) => {
           if (!navigation.isFocused()) return;
 
           const tabState = navigation.getState();
@@ -281,6 +432,9 @@ function AppTabs() {
             nested.key &&
             (nested.index ?? nested.routes.length - 1) > 0
           ) {
+            // Skip native-stack's own tabPress→popToTop (next frame, stale
+            // state) so only this dispatch runs.
+            e?.preventDefault?.();
             navigation.dispatch({
               ...StackActions.popToTop(),
               target: nested.key,
@@ -348,6 +502,16 @@ export default function AppNavigator() {
     !student?.tracerCompleted &&
     student?.schoolYear === 'Graduate';
 
+  // Keep the module-level root marker in sync with the root about to render
+  // (read by the linking guards above; must be set before listeners can run).
+  activeRoot = !student
+    ? 'auth'
+    : student.mustChangePassword
+      ? 'changePassword'
+      : showTracerGate
+        ? 'tracer'
+        : 'tabs';
+
   if (isLoading) {
     return (
       <View
@@ -375,7 +539,7 @@ export default function AppNavigator() {
   };
 
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={LINKING}>
       {!student ? (
         <HomeStackNav.Navigator screenOptions={authOptions}>
           <HomeStackNav.Screen name="Login" component={LoginScreen} options={lightTopOptions} />

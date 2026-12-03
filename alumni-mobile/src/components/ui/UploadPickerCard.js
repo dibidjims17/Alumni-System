@@ -49,7 +49,10 @@ export default function UploadPickerCard({
         </Text>
       ) : null}
 
-      <TouchableOpacity
+      {/* The card row holds the pressable and the remove button as SIBLINGS:
+          on web each renders a <button>, and nesting them is invalid HTML
+          (React logs a DOM-nesting error and screen readers misread it). */}
+      <View
         style={[
           styles.card,
           {
@@ -59,69 +62,70 @@ export default function UploadPickerCard({
           !hasFile && styles.emptyCard,
           isDisabled && styles.disabled,
         ]}
-        onPress={onPress}
-        disabled={isDisabled}
-        activeOpacity={0.78}
-        accessibilityRole="button"
-        accessibilityLabel={
-          busy
-            ? `Uploading ${label || 'file'}`
-            : hasFile
-              ? `Replace ${label || 'file'}`
-              : `Choose ${label || 'file'}`
-        }
       >
-        {busy ? (
-          <View style={[styles.iconBox, { backgroundColor: c.primaryTint }]}>
-            <ActivityIndicator color={c.primary} />
-          </View>
-        ) : previewUri ? (
-          <Image
-            source={{ uri: previewUri }}
-            style={[styles.preview, { backgroundColor: c.surface }]}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={[styles.iconBox, { backgroundColor: selected ? c.tintSuccess : c.primaryTint }]}>
-            <FileIcon size={25} color={selected ? c.success : c.primary} />
-          </View>
-        )}
+        <TouchableOpacity
+          style={styles.cardContent}
+          onPress={onPress}
+          disabled={isDisabled}
+          activeOpacity={0.78}
+          accessibilityRole="button"
+          accessibilityLabel={
+            busy
+              ? `Uploading ${label || 'file'}`
+              : hasFile
+                ? `Replace ${label || 'file'}`
+                : `Choose ${label || 'file'}`
+          }
+        >
+          {busy ? (
+            <View style={[styles.iconBox, { backgroundColor: c.primaryTint }]}>
+              <ActivityIndicator color={c.primary} />
+            </View>
+          ) : previewUri ? (
+            <Image
+              source={{ uri: previewUri }}
+              style={[styles.preview, { backgroundColor: c.surface }]}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={[styles.iconBox, { backgroundColor: selected ? c.tintSuccess : c.primaryTint }]}>
+              <FileIcon size={25} color={selected ? c.success : c.primary} />
+            </View>
+          )}
 
-        <View style={styles.details}>
-          <Text
-            style={[styles.fileName, { color: c.text }]}
-            numberOfLines={2}
-          >
-            {fileName || emptyText}
-          </Text>
-          {stateText ? (
+          <View style={styles.details}>
             <Text
-              style={[
-                styles.state,
-                { color: selected ? c.success : c.textMuted },
-              ]}
+              style={[styles.fileName, { color: c.text }]}
               numberOfLines={2}
             >
-              {stateText}
+              {fileName || emptyText}
             </Text>
-          ) : null}
-          {!busy ? (
-            <View style={styles.actionHint}>
-              <Upload size={14} color={c.primary} />
-              <Text style={[styles.actionText, { color: c.primary }]}>
-                {hasFile ? replaceText : chooseText}
+            {stateText ? (
+              <Text
+                style={[
+                  styles.state,
+                  { color: selected ? c.success : c.textMuted },
+                ]}
+                numberOfLines={2}
+              >
+                {stateText}
               </Text>
-            </View>
-          ) : null}
-        </View>
+            ) : null}
+            {!busy ? (
+              <View style={styles.actionHint}>
+                <Upload size={14} color={c.primary} />
+                <Text style={[styles.actionText, { color: c.primary }]}>
+                  {hasFile ? replaceText : chooseText}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </TouchableOpacity>
 
         {selected && onRemove && !busy ? (
           <TouchableOpacity
             style={[styles.removeButton, { backgroundColor: c.surface, borderColor: c.border }]}
-            onPress={(event) => {
-              event.stopPropagation();
-              onRemove();
-            }}
+            onPress={onRemove}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
             accessibilityLabel={`Remove selected ${label || 'file'}`}
@@ -129,7 +133,7 @@ export default function UploadPickerCard({
             <X size={16} color={c.danger} />
           </TouchableOpacity>
         ) : null}
-      </TouchableOpacity>
+      </View>
 
       {helperText ? (
         <Text style={[styles.helper, { color: c.textMuted }]}>{helperText}</Text>
@@ -149,6 +153,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 14,
     padding: 12,
+  },
+  cardContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   emptyCard: { borderStyle: 'dashed' },
   disabled: { opacity: 0.62 },

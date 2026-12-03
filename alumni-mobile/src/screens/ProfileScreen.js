@@ -195,7 +195,20 @@ export default function ProfileScreen({ navigation }) {
       const token = await AsyncStorage.getItem('authToken');
       const url = `${API_BASE_URL}/Resume/${activeResume.id}/download`;
       const fileName = activeResume.fileName || 'resume.pdf';
-      if (Platform.OS === 'android') {
+      if (Platform.OS === 'web') {
+        // Browsers save through an anchor pointing at a blob URL.
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Could not download resume.');
+        const href = URL.createObjectURL(await res.blob());
+        const anchor = document.createElement('a');
+        anchor.href = href;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+        appAlert('Downloaded', `${fileName} saved to your downloads.`);
+      } else if (Platform.OS === 'android') {
         await RNBlobUtil.config({
           fileCache: false,
           addAndroidDownloads: {

@@ -18,7 +18,7 @@ import DiscardDialog from '../components/DiscardDialog';
 import AppBackground from '../components/AppBackground';
 import { useTheme } from '../theme/ThemeContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker from '../components/AppDateTimePicker';
 
 export default function EditProfileScreen({ route, navigation }) {
   const { profile } = route.params;
@@ -203,6 +203,7 @@ export default function EditProfileScreen({ route, navigation }) {
               mode="date"
               display="default"
               maximumDate={new Date()}
+              textColor={c.text}
               onChange={(event, selectedDate) => {
                 setShowDatePicker(false);
                 if (event.type === 'set' && selectedDate) {

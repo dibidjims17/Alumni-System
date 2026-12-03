@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import { Megaphone, ChevronRight } from 'lucide-react-native';
 import apiClient from '../api/client';
+import { appendUpload } from '../utils/uploads';
 import { useTheme } from '../theme/ThemeContext';
 import AppHeader from '../components/AppHeader';
 import AppBackground from '../components/AppBackground';
@@ -101,11 +102,13 @@ export default function SuggestPostScreen({ navigation }) {
       formData.append('title', title.trim());
       formData.append('content', content.trim());
       if (image) {
-        formData.append('image', {
-          uri: image.uri,
-          name: image.name || 'photo.jpg',
-          type: image.mimeType || 'image/jpeg',
-        });
+        await appendUpload(
+          formData,
+          'image',
+          image.uri,
+          image.name || 'photo.jpg',
+          image.mimeType || 'image/jpeg'
+        );
       }
 
       const res = await apiClient.uploadForm('/NewsSuggestion', formData);
