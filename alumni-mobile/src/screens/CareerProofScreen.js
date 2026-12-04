@@ -31,8 +31,15 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import { assetUrl } from '../utils/media';
 import { alert as appAlert } from '../components/AppAlert';
+import { TRIAL_MODE } from '../config';
+import { bundledFile } from '../utils/trialAssets';
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB, matches backend rule
+
+// Trial build: bundled sample documents the career form comes pre-attached
+// with, so a tester only has to tap Submit for Review.
+const SAMPLE_CERTIFICATE = require('../../assets/sample-certificate.png');
+const SAMPLE_WORK_ID = require('../../assets/sample-work-id.png');
 
 const EMPLOYMENT_STATUSES = ['Employed', 'Self-Employed', 'Unemployed', 'Further Studies'];
 // These two imply the alumnus holds a job, so job details are required.
@@ -94,17 +101,38 @@ export default function CareerProofScreen({ navigation }) {
 
     // With no career record, use submitted tracer answers as local defaults.
     // No upload occurs until the graduate taps Submit for Review.
+    let tracer = null;
     try {
       const res = await apiClient.get('/Tracer/me');
-      const tracer = res.data;
-      if (!tracer?.completed) return;
+      tracer = res.data;
+    } catch {
+      // Keep the empty career form usable when no tracer response exists.
+    }
 
+    if (tracer?.completed) {
       const mappedStatus = mapTracerEmploymentStatus(tracer.employmentStatus);
       if (mappedStatus) setEmploymentStatus(mappedStatus);
       setJobTitle((current) => current || tracer.position || '');
       setCompany((current) => current || tracer.companyName || '');
-    } catch {
-      // Keep the empty career form usable when no tracer response exists.
+    }
+
+    // Trial build: with nothing on file, pre-fill sample employment details
+    // and attach the bundled sample documents so the tester only taps
+    // Submit. Every setter keeps existing values, so real tracer answers
+    // (reachable through the hidden sign-in path) are never overwritten.
+    if (TRIAL_MODE) {
+      setJobTitle((current) => current || 'Sample Position');
+      setCompany((current) => current || 'Sample Company Inc.');
+      setIndustry((current) => current || 'Information Technology');
+      setDateStarted((current) => current || '2024-01-15');
+      const cert = bundledFile(
+        SAMPLE_CERTIFICATE,
+        'sample-certificate.png',
+        'image/png'
+      );
+      const work = bundledFile(SAMPLE_WORK_ID, 'sample-work-id.png', 'image/png');
+      if (cert) setCertificate(cert);
+      if (work) setWorkId(work);
     }
   }
 
@@ -291,6 +319,21 @@ export default function CareerProofScreen({ navigation }) {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          {TRIAL_MODE && !record ? (
+            <View
+              style={[
+                styles.sampleNote,
+                { backgroundColor: c.tintInfo, borderColor: c.info },
+              ]}
+            >
+              <Text style={[styles.sampleNoteText, { color: c.info }]}>
+                <Text style={{ fontWeight: '800' }}>Sample data</Text> — this
+                trial pre-fills the form and attaches sample documents. Review
+                everything, then tap Submit for Review.
+              </Text>
+            </View>
+          ) : null}
+
           {/* ── Review status ─────────────────────────────── */}
           {record ? (
             <View style={[styles.statusCard, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -452,7 +495,15 @@ export default function CareerProofScreen({ navigation }) {
             previewUri={certificate?.uri || assetUrl(record?.certificatePath)}
             selected={!!certificate}
             hasExisting={!!record?.certificatePath}
-            statusText={certificate ? 'New image selected' : record?.certificatePath ? 'Already uploaded' : 'Required image'}
+            statusText={
+              certificate
+                ? certificate.isSample
+                  ? 'Sample image attached'
+                  : 'New image selected'
+                : record?.certificatePath
+                  ? 'Already uploaded'
+                  : 'Required image'
+            }
             emptyText="Choose certificate image"
             chooseText="Tap to choose an image"
             replaceText="Tap to replace image"
@@ -470,7 +521,15 @@ export default function CareerProofScreen({ navigation }) {
             previewUri={workId?.uri || assetUrl(record?.workIdPath)}
             selected={!!workId}
             hasExisting={!!record?.workIdPath}
-            statusText={workId ? 'New image selected' : record?.workIdPath ? 'Already uploaded' : 'Required image'}
+            statusText={
+              workId
+                ? workId.isSample
+                  ? 'Sample image attached'
+                  : 'New image selected'
+                : record?.workIdPath
+                  ? 'Already uploaded'
+                  : 'Required image'
+            }
             emptyText="Choose work ID image"
             chooseText="Tap to choose an image"
             replaceText="Tap to replace image"
@@ -533,6 +592,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   infoText: { fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  sampleNote: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 11,
+    marginBottom: 14,
+  },
+  sampleNoteText: { fontSize: 12.5, lineHeight: 18 },
 
   statusCard: {
     borderRadius: 12,

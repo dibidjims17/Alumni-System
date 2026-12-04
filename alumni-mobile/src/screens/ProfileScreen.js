@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import RNBlobUtil from 'react-native-blob-util';
 import apiClient from '../api/client';
-import { API_BASE_URL } from '../config';
+import { API_BASE_URL, TRIAL_MODE } from '../config';
 import { Camera, LogOut } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -47,6 +47,19 @@ export default function ProfileScreen({ navigation }) {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign Out', style: 'destructive', onPress: logout },
     ]);
+  }
+
+  // Hidden sign-in path for the trial build: guests are already signed in,
+  // so reaching the login screen means ending this session first.
+  function confirmSignInPath() {
+    appAlert(
+      'Sign in with a real account',
+      'This ends the trial guest session on this device and opens the sign-in screen.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Continue', onPress: logout },
+      ]
+    );
   }
 
   const [profile, setProfile] = useState(null);
@@ -563,6 +576,17 @@ export default function ProfileScreen({ navigation }) {
             <LogOut size={15} color={c.danger} />
             <Text style={[styles.signOutText, { color: c.danger }]}>Sign Out</Text>
           </TouchableOpacity>
+          {TRIAL_MODE ? (
+            <TouchableOpacity
+              style={styles.signInRow}
+              onPress={confirmSignInPath}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.signInText, { color: c.textMuted }]}>
+                Signing in with a real account? Sign out first
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -693,4 +717,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   signOutText: { fontSize: 15, fontWeight: '700' },
+  // Hidden path back to real accounts in the trial build — deliberately
+  // low-key so testers read it as an escape hatch, not a feature.
+  signInRow: { alignItems: 'center', paddingBottom: 4 },
+  signInText: { fontSize: 12, textDecorationLine: 'underline' },
 });

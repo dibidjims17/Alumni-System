@@ -24,11 +24,16 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import UploadPickerCard from '../components/ui/UploadPickerCard';
-import { API_BASE_URL } from '../config';
+import { API_BASE_URL, TRIAL_MODE } from '../config';
 import { alert as appAlert } from '../components/AppAlert';
 import KebabMenu from '../components/KebabMenu';
+import { bundledFile } from '../utils/trialAssets';
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB, matches backend rule
+
+// Trial build: the bundled sample PDF the upload form comes pre-selected
+// with, so a tester only has to tap Upload.
+const SAMPLE_RESUME = require('../../assets/sample-resume.pdf');
 
 export default function ResumeScreen({ navigation }) {
   const { student } = useAuth();
@@ -55,14 +60,18 @@ export default function ResumeScreen({ navigation }) {
   const isGraduate = student?.schoolYear === 'Graduate';
   const isUploading = uploadAction !== null;
 
+  // Returns the active resume (or null) so the trial pre-fill below can
+  // decide whether a sample file is still needed.
   async function fetchActiveResume() {
     try {
       const res = await apiClient.get('/Resume/active');
       setActiveResume(res.data);
-      await downloadForViewing(res.data.id);
+      if (res.data) await downloadForViewing(res.data.id);
+      return res.data || null;
     } catch (err) {
       setActiveResume(null);
       setLocalPdfPath(null);
+      return null;
     }
   }
 
@@ -108,7 +117,17 @@ export default function ResumeScreen({ navigation }) {
       }
       setIsLoading(true);
       setPendingResume(null);
-      fetchActiveResume().finally(() => setIsLoading(false));
+      (async () => {
+        const active = await fetchActiveResume();
+        // Trial build: pre-select the bundled sample PDF so the tester only
+        // has to tap Upload. Never overrides a resume already on file.
+        if (TRIAL_MODE && !active) {
+          setPendingResume(
+            bundledFile(SAMPLE_RESUME, 'sample-resume.pdf', 'application/pdf')
+          );
+        }
+        setIsLoading(false);
+      })();
     }, [isGraduate])
   );
 
@@ -316,6 +335,20 @@ export default function ResumeScreen({ navigation }) {
         style={[styles.container, { backgroundColor: 'transparent' }]}
         contentContainerStyle={styles.scrollContent}
       >
+      {TRIAL_MODE && pendingResume?.isSample ? (
+        <View
+          style={[
+            styles.sampleNote,
+            { backgroundColor: c.tintInfo, borderColor: c.info },
+          ]}
+        >
+          <Text style={[styles.sampleNoteText, { color: c.info }]}>
+            <Text style={{ fontWeight: '800' }}>Sample data</Text> — a sample
+            résumé is pre-selected for this trial. Tap Upload &amp; Auto-fill
+            Profile to submit it, or choose your own PDF.
+          </Text>
+        </View>
+      ) : null}
       {activeResume ? (
         <>
           <Text style={[styles.fieldValue, { color: c.text }]}>{activeResume.fileName}</Text>
@@ -380,7 +413,9 @@ export default function ResumeScreen({ navigation }) {
         hasExisting={!!activeResume}
         statusText={
           pendingResume
-            ? 'Selected and ready to upload'
+            ? pendingResume.isSample
+              ? 'Sample data — ready to upload'
+              : 'Selected and ready to upload'
             : activeResume
               ? 'Current resume on file'
               : 'No PDF selected yet'
@@ -429,6 +464,13 @@ const styles = StyleSheet.create({
   },
   fieldValue: { fontSize: 13 },
   fieldLabel: { fontSize: 11, marginTop: 4, marginBottom: 12 },
+  sampleNote: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 11,
+    marginBottom: 12,
+  },
+  sampleNoteText: { fontSize: 12.5, lineHeight: 18 },
   uploadSectionTitle: { fontSize: 14, fontWeight: '800', marginTop: 18 },
   pdfContainer: {
     height: 420,

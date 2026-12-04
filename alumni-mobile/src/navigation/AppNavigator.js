@@ -13,6 +13,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { House, Users, Briefcase, User, GraduationCap } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
+import { TRIAL_MODE } from '../config';
+import { navigationRef } from './navRef';
+import TrialBanner from '../components/TrialBanner';
+import PilotTourPill from '../components/PilotTourPill';
 
 import LoginScreen from '../screens/LoginScreen';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
@@ -539,7 +543,12 @@ export default function AppNavigator() {
   };
 
   return (
-    <NavigationContainer linking={LINKING}>
+    // Trial chrome (banner above, tour pill below) wraps the navigator —
+    // NavigationContainer only renders context providers, so the wrapper
+    // owns the layout and the navigators' flex:1 roots fill the rest.
+    <View style={{ flex: 1 }}>
+      {TRIAL_MODE ? <TrialBanner /> : null}
+      <NavigationContainer ref={navigationRef} linking={LINKING}>
       {!student ? (
         <HomeStackNav.Navigator screenOptions={authOptions}>
           <HomeStackNav.Screen name="Login" component={LoginScreen} options={lightTopOptions} />
@@ -567,6 +576,8 @@ export default function AppNavigator() {
         ) : (
           <AppTabs />
         )}
-    </NavigationContainer>
+      </NavigationContainer>
+      {TRIAL_MODE ? <PilotTourPill /> : null}
+    </View>
   );
 }

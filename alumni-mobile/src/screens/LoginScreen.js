@@ -24,13 +24,15 @@ import { useTheme } from '../theme/ThemeContext';
 import PasswordField from '../components/ui/PasswordField';
 import AppBackground from '../components/AppBackground';
 import { signInWithGoogle, isGoogleCancelled, googleSetupMessage } from '../auth/google';
+import { TRIAL_MODE } from '../config';
 
 export default function LoginScreen({ navigation }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
-  const { login, loginWithGoogle } = useAuth();
+  const [isGuestSubmitting, setIsGuestSubmitting] = useState(false);
+  const { login, loginWithGoogle, loginAsGuest } = useAuth();
   const { theme, isDark } = useTheme();
   const c = theme.colors;
 
@@ -75,6 +77,22 @@ export default function LoginScreen({ navigation }) {
       appAlert('Google sign-in failed', message);
     } finally {
       setIsGoogleSubmitting(false);
+    }
+  }
+
+  // Trial build: the tester reached this screen through the hidden sign-out
+  // path — offer a way back into the auto-created guest session.
+  async function handleGuestContinue() {
+    setIsGuestSubmitting(true);
+    try {
+      await loginAsGuest();
+    } catch (err) {
+      const message =
+        err.response?.data?.message ||
+        'Could not start the trial session. Check your connection and try again.';
+      appAlert('Trial session failed', message);
+    } finally {
+      setIsGuestSubmitting(false);
     }
   }
 
@@ -177,7 +195,9 @@ export default function LoginScreen({ navigation }) {
               Welcome back
             </Text>
             <Text style={[styles.formSub, compact && styles.formSubCompact, { color: c.textMuted }]}>
-              Sign in to stay connected to your alumni community.
+              {TRIAL_MODE
+                ? 'Trial build — sign in only with a real alumni account.'
+                : 'Sign in to stay connected to your alumni community.'}
             </Text>
 
             <TextInput
@@ -239,6 +259,28 @@ export default function LoginScreen({ navigation }) {
             </TouchableOpacity>
             {setupHint ? (
               <Text style={[styles.setupHint, compact && styles.setupHintCompact, { color: c.textMuted }]}>{setupHint}</Text>
+            ) : null}
+
+            {TRIAL_MODE ? (
+              <TouchableOpacity
+                style={[
+                  styles.button,
+                  compact && styles.buttonCompact,
+                  styles.trialButton,
+                  { borderColor: c.border, backgroundColor: c.surface },
+                ]}
+                onPress={handleGuestContinue}
+                disabled={isGuestSubmitting}
+                activeOpacity={0.85}
+              >
+                {isGuestSubmitting ? (
+                  <ActivityIndicator color={c.primary} />
+                ) : (
+                  <Text style={[styles.buttonText, { color: c.primary }]}>
+                    Continue as trial guest
+                  </Text>
+                )}
+              </TouchableOpacity>
             ) : null}
 
             <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
@@ -530,6 +572,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 5,
     elevation: 1,
+  },
+  trialButton: {
+    borderWidth: 1,
+    marginTop: 10,
   },
   setupHint: {
     textAlign: 'center',
