@@ -17,6 +17,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import apiClient from '../api/client';
+import { TRIAL_MODE } from '../config';
 import AutocompleteInput from '../components/AutocompleteInput';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { alert as appAlert } from '../components/AppAlert';
@@ -29,8 +30,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 //   false = LIVE. Next auto-saves a draft, Submit records the response via
 //           POST /api/Tracer/submit (P1 backend already tested), and the
 //           Skip button disappears (school requirement: must answer).
+//   Flipped live for the trial build: every response (including the
+//   auto-provisioned guests') must reach the admin dashboard.
 // ────────────────────────────────────────────────────────────────────────────
-const TRACER_BETA = true;
+const TRACER_BETA = false;
 
 // "You are about to participate" notice shown once before Step 1. Per the
 // release plan respondents won't need it once the QR/website flow explains
@@ -158,6 +161,40 @@ export default function TracerStudyScreen({ navigation, onExit }) {
   // "editing" mode (banner, review copy, Update answers button).
   const [editing, setEditing] = useState(false);
 
+  // Trial build: with nothing (or only a partial draft) on file, fill the
+  // questionnaire with clearly-labelled sample answers so a tester only
+  // reviews and taps Submit. Called BEFORE the /Tracer/me setters below,
+  // so every answer the server already has overwrites its sample — real
+  // data always wins — and a submitted response (editing mode) is never
+  // touched because the sample call is skipped entirely.
+  function applySampleTracer() {
+    setSex((cur) => cur || 'Female');
+    setYearGraduated((cur) => cur || '2024');
+    setContactNo((cur) => cur || '09171234567');
+    setPermanentAddress((cur) => cur || 'Sample Street, Quezon City');
+    setCurrentLocation((cur) => cur || 'Sample Street, Quezon City');
+    setSameAsPermanent((cur) => cur || true);
+    setEmploymentStatus((cur) => cur || 'Employed (Full-time)');
+    setCompanyName((cur) => cur || 'Sample Company Inc.');
+    setPosition((cur) => cur || 'Sample Position');
+    setCompanyType((cur) => cur || 'Private');
+    setSalaryBand((cur) => cur || '20k-30k');
+    setMonthsToJob((cur) => cur || '4-6');
+    setJobSource((cur) => cur || 'Online');
+    setCourseRelatedness((cur) => cur || 'Highly Related');
+    setRelatednessComment(
+      (cur) => cur || 'Sample answer — my daily work applies what I learned in my program.'
+    );
+    setSkillsUsed((cur) =>
+      cur && cur.length ? cur : ['Computer / Technical', 'Communication']
+    );
+    setSkillsWanted(
+      (cur) => cur || 'Sample answer — advanced data analysis and project management.'
+    );
+    setSatisfied((cur) => cur || 'Yes');
+    setWouldRecommend((cur) => cur || 'Yes');
+  }
+
   // Live mode only — beta preview stays local and never fetches. Reads
   // whatever the graduate saved (draft or submitted) so nothing is lost
   // when they come back; a failed/absent load just starts blank.
@@ -168,6 +205,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
       try {
         const res = await apiClient.get('/Tracer/me');
         const d = res.data;
+        if (TRIAL_MODE && !d?.completed && !cancelled) applySampleTracer();
         if (cancelled || !d) return; // 200-null = never answered
         if (d.sex) setSex(d.sex);
         if (d.program) setCourse(d.program);
@@ -210,6 +248,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
         }
       } catch (e) {
         // No saved answers (or offline) — start blank, same as before.
+        if (TRIAL_MODE && !cancelled) applySampleTracer();
       }
     })();
     return () => {
@@ -613,6 +652,20 @@ export default function TracerStudyScreen({ navigation, onExit }) {
           >
             <Text style={[styles.validationTitle, { color: c.danger }]}>Please check this section</Text>
             <Text style={[styles.validationText, { color: c.text }]}>{stepError}</Text>
+          </View>
+        ) : null}
+        {TRIAL_MODE && !editing ? (
+          <View
+            style={[
+              styles.sampleNote,
+              { backgroundColor: c.tintInfo, borderColor: c.info },
+            ]}
+          >
+            <Text style={[styles.sampleNoteText, { color: c.info }]}>
+              <Text style={{ fontWeight: '800' }}>Sample data</Text> — this
+              trial pre-fills the questionnaire so you can review and submit
+              quickly. Change any answer before submitting if you like.
+            </Text>
           </View>
         ) : null}
         {/* ── Step 1 · Section A ─────────────────────────── */}
@@ -1427,6 +1480,14 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 6, marginTop: 8 },
   dot: { flex: 1, height: 6, borderRadius: 3, borderWidth: 1 },
   betaNote: { fontSize: 10, fontWeight: '700', marginTop: 8, letterSpacing: 0.4 },
+  // Trial build: visible marker on the pre-filled questionnaire.
+  sampleNote: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  sampleNoteText: { fontSize: 12.5, lineHeight: 18 },
   content: { padding: 16, paddingBottom: 28 },
   noticeTop: { paddingHorizontal: 20, paddingBottom: 10 },
   noticeTopText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 1.2 },

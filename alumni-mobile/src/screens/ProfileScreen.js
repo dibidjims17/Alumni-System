@@ -570,7 +570,7 @@ export default function ProfileScreen({ navigation }) {
             style={styles.accountRow}
             onPress={() => navigation.navigate('TracerStudy')}
           >
-            <Text style={[styles.accountRowText, { color: c.text }]}>Graduate Tracer Study (BETA)</Text>
+            <Text style={[styles.accountRowText, { color: c.text }]}>Graduate Tracer Study</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.signOutRow} onPress={confirmSignOut}>
             <LogOut size={15} color={c.danger} />

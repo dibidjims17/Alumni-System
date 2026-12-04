@@ -105,13 +105,25 @@ const LINKING = {
       TracerStudy: 'tracer-study',
       // Tabs — each tab's screens map to root-absolute paths (the tab
       // navigator itself contributes no path segment).
+      //
+      // initialRouteName makes getStateFromPath build every deep-linked
+      // state as [tab root, target] instead of a root-less [target]. A
+      // root-less stack (page refresh at /profile/resume, browser
+      // forward) has nothing to pop: "back" bubbles out of the tab to
+      // Home and the tab re-tap guard (nested.index > 0) never fires, so
+      // the tab looked stuck on the detail screen. Runtime navigate()
+      // already pushed onto the mounted root (lazy: false); this covers
+      // the path-derived states. Only the focused leaf contributes to
+      // the URL, so paths are unchanged.
       HomeTab: {
+        initialRouteName: 'Home',
         screens: {
           Home: 'home',
           Notifications: 'notifications',
         },
       },
       CommunityTab: {
+        initialRouteName: 'NewsList',
         screens: {
           NewsList: 'news',
           // Static path before the :param sibling — getStateFromPath sorts
@@ -124,6 +136,7 @@ const LINKING = {
         },
       },
       CareerTab: {
+        initialRouteName: 'CareerHome',
         screens: {
           CareerHome: 'career',
           CareerProof: 'career/proof',
@@ -133,6 +146,7 @@ const LINKING = {
         },
       },
       ProfileTab: {
+        initialRouteName: 'Profile',
         screens: {
           Profile: 'profile',
           EditProfile: 'profile/edit',
@@ -150,6 +164,7 @@ const LINKING = {
       },
       // Non-graduates swap Career/Profile for the Correction tab.
       YearTab: {
+        initialRouteName: 'YearCorrection',
         screens: {
           YearCorrection: 'correction',
           ChangePassword: 'correction/change-password',
@@ -354,7 +369,7 @@ function ProfileStack() {
         // + Skip), filling the status-bar inset itself — exactly like the
         // pre-login gate. A stack header here would overlay it and hide the
         // step row behind the title.
-        options={{ title: 'Graduate Tracer Study (BETA)', headerShown: false }}
+        options={{ title: 'Graduate Tracer Study', headerShown: false }}
       />
       <ProfileStackNav.Screen name="YearCorrection" component={YearCorrectionScreen} options={{ headerShown: false }} />
       <ProfileStackNav.Screen

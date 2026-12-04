@@ -20,6 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   CheckCircle2,
   Circle,
+  ChevronRight,
   ExternalLink,
   Map,
   MinusCircle,
@@ -202,6 +203,15 @@ export default function PilotTourPill() {
     setSheetOpen(true);
   }
 
+  // The pill's arrow: jump straight to the stop the pill advertises (the
+  // subtitle and this label both come from selectedStep) without opening
+  // the sheet. Records a visit (in_progress) exactly like "Try this
+  // feature" — Tried/Skip/N/A stay deliberate taps in the sheet, so the
+  // percentage reflects confirmed reviews rather than mere navigation.
+  function quickGo() {
+    openFeature(selectedStep);
+  }
+
   function openFeature(step) {
     if (!step) return;
     // The tour's last stop is the feedback Google Form itself.
@@ -287,25 +297,42 @@ export default function PilotTourPill() {
 
   return (
     <>
-      <TouchableOpacity
-        style={styles.pill}
-        onPress={openTour}
-        activeOpacity={0.9}
-        accessibilityRole="button"
-        accessibilityLabel={`${pillTitle}. ${pillSubtitle}`}
-      >
-        <View style={styles.pillIcon}>
-          <Map size={17} color="#203C31" />
-        </View>
-        <View style={styles.pillLabels}>
-          <Text style={styles.pillTitle} numberOfLines={1}>
-            {pillTitle}
-          </Text>
-          <Text style={styles.pillSubtitle} numberOfLines={1}>
-            {pillSubtitle}
-          </Text>
-        </View>
-      </TouchableOpacity>
+      <View style={styles.pill}>
+        <TouchableOpacity
+          style={styles.pillBody}
+          onPress={openTour}
+          activeOpacity={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={`${pillTitle}. ${pillSubtitle}. Open tour checklist`}
+        >
+          <View style={styles.pillIcon}>
+            <Map size={17} color="#203C31" />
+          </View>
+          <View style={styles.pillLabels}>
+            <Text style={styles.pillTitle} numberOfLines={1}>
+              {pillTitle}
+            </Text>
+            <Text style={styles.pillSubtitle} numberOfLines={1}>
+              {pillSubtitle}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        {/* Quick jump to the next stop — same visit tracking as the
+            sheet's "Try this feature"; the sheet stays one tap away. */}
+        <TouchableOpacity
+          style={styles.pillGo}
+          onPress={quickGo}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel={
+            selectedStep.external
+              ? 'Open feedback form'
+              : `Go to next stop: ${selectedStep.destination}`
+          }
+        >
+          <ChevronRight size={21} color="#D4BD40" />
+        </TouchableOpacity>
+      </View>
 
       <Modal
         visible={sheetOpen}
@@ -543,19 +570,16 @@ export default function PilotTourPill() {
 }
 
 const styles = StyleSheet.create({
-  // Floating pill — bottom-right above the tab bar.
+  // Floating pill — sits ABOVE the tab bar (bottom must clear ~56px of
+  // bar or the pill covers the rightmost Profile tab).
   pill: {
     position: 'absolute',
     right: 16,
-    bottom: 16,
+    bottom: 76,
     zIndex: 200,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    maxWidth: 232,
-    paddingVertical: 8,
-    paddingLeft: 8,
-    paddingRight: 13,
+    alignItems: 'stretch',
+    maxWidth: 244,
     borderRadius: 16,
     borderWidth: 1.5,
     borderColor: '#D4BD40',
@@ -565,6 +589,23 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 6,
     elevation: 6,
+    overflow: 'hidden',
+  },
+  pillBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingVertical: 8,
+    paddingLeft: 8,
+    paddingRight: 13,
+    flexShrink: 1,
+  },
+  pillGo: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 11,
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(212,189,64,0.35)',
   },
   pillIcon: {
     width: 34,

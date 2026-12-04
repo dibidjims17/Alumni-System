@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Platform,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -15,7 +16,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import RNBlobUtil from 'react-native-blob-util';
 import PdfPreview from '../components/PdfPreview';
-import { Download, Trash2 } from 'lucide-react-native';
+import { Download, ExternalLink, Trash2 } from 'lucide-react-native';
 import apiClient from '../api/client';
 import Skeleton from '../components/ui/Skeleton';
 import AppHeader from '../components/AppHeader';
@@ -130,6 +131,21 @@ export default function ResumeScreen({ navigation }) {
       })();
     }, [isGraduate])
   );
+
+  // Trial build: open the bundled sample beside the app so the tester can
+  // read exactly what they are about to submit as their own résumé. The
+  // asset URL is public (no auth header needed) and works in a new tab.
+  function handleViewSample() {
+    const uri = pendingResume?.uri;
+    if (!uri) return;
+    if (Platform.OS === 'web') {
+      window.open(uri, '_blank', 'noopener');
+      return;
+    }
+    Linking.openURL(uri).catch(() =>
+      appAlert('Could not open', 'The sample PDF could not be opened on this device.')
+    );
+  }
 
   // Save the active resume onto the device (Downloads via the system
   // Download Manager on Android; app documents on iOS).
@@ -347,6 +363,17 @@ export default function ResumeScreen({ navigation }) {
             résumé is pre-selected for this trial. Tap Upload &amp; Auto-fill
             Profile to submit it, or choose your own PDF.
           </Text>
+          <TouchableOpacity
+            style={[styles.sampleViewBtn, { borderColor: c.info }]}
+            onPress={handleViewSample}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+          >
+            <ExternalLink size={14} color={c.info} />
+            <Text style={[styles.sampleViewText, { color: c.info }]}>
+              View sample PDF
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : null}
       {activeResume ? (
@@ -471,6 +498,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sampleNoteText: { fontSize: 12.5, lineHeight: 18 },
+  sampleViewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingVertical: 7,
+    marginTop: 9,
+  },
+  sampleViewText: { fontSize: 12.5, fontWeight: '700' },
   uploadSectionTitle: { fontSize: 14, fontWeight: '800', marginTop: 18 },
   pdfContainer: {
     height: 420,
