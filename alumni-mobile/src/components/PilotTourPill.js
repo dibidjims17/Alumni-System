@@ -6,7 +6,7 @@
 // and stops navigate through the shared navigation ref instead of the
 // admin router. Rendered by AppNavigator OUTSIDE the navigation container,
 // so it must not use useNavigation().
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,9 @@ import {
   Modal,
   ScrollView,
   Linking,
+  PanResponder,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -24,6 +27,7 @@ import {
   ExternalLink,
   Map,
   MinusCircle,
+  Move,
   Play,
   RotateCcw,
   X,
@@ -67,6 +71,19 @@ function blankProgress(version = PILOT_TOUR_CONFIG.version) {
 
 const statusFor = (progress, key) => progress?.statuses?.[key] || 'pending';
 
+// Keeps a dragged pill fully on-screen: 8px edge margins, and 64px of
+// bottom clearance so it can never sit on top of the ~56px tab bar.
+function clampPos(pos, w, h, winW, winH) {
+  const minL = 8;
+  const maxL = Math.max(minL, winW - w - 8);
+  const minT = 8;
+  const maxT = Math.max(minT, winH - h - 64);
+  return {
+    left: Math.min(maxL, Math.max(minL, pos.left)),
+    top: Math.min(maxT, Math.max(minT, pos.top)),
+  };
+}
+
 function StatusIcon({ status, c }) {
   if (status === 'tried') return <CheckCircle2 size={18} color={c.success} />;
   if (status === 'in_progress') return <Play size={18} color={c.info} />;
@@ -84,6 +101,124 @@ export default function PilotTourPill() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [progress, setProgress] = useState(null); // null until loaded
   const [selectedKey, setSelectedKey] = useState(null);
+
+  // ── Draggable pill position ───────────────────────────────────
+  // Absolute left/top inside the full-screen trial wrapper; null keeps
+  // the default bottom-right anchor (styles.pillAnchor). Persisted per
+  // student so a tester's placement survives a refresh. Drag vs tap is
+  // decided by movement: taps stay on the body/arrow touchables (they
+  // own the gesture below ~6px), the parent only captures past that —
+  // RNW touchables allow responder termination by default, so the steal
+  // works on the web build; the touchable cancels without firing onPress.
+  const posKey = student
+    ? `reunio-trial-pill-pos:${student.id ?? student.studentNumber}`
+    : null;
+  const [pillPos, setPillPos] = useState(null);
+  const [pillSize, setPillSize] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const layoutRef = useRef(null); // last onLayout rect of the pill
+  const dragRef = useRef(null); // in-flight gesture bookkeeping
+  const lastPosRef = useRef(null); // most recently applied position
+  const stateRef = useRef({});
+  const win = useWindowDimensions();
+  // Mutable channel for the once-created PanResponder below.
+  stateRef.current = { winW: win.width, winH: win.height, posKey };
+
+  // Load the saved placement (or fall back to the default anchor).
+  useEffect(() => {
+    let cancelled = false;
+    setPillPos(null);
+    lastPosRef.current = null;
+    if (!posKey) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem(posKey);
+        if (!cancelled && saved) {
+          const p = JSON.parse(saved);
+          if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) {
+            lastPosRef.current = p;
+            setPillPos(p);
+          }
+        }
+      } catch {
+        // Missing/corrupt value — use the default anchor.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [posKey]);
+
+  // Re-clamp whenever the pill size or window changes (a saved position
+  // from a larger window must not strand the pill off a smaller screen).
+  useEffect(() => {
+    if (!pillPos || !pillSize) return;
+    const c = clampPos(pillPos, pillSize.w, pillSize.h, win.width, win.height);
+    if (c.left !== pillPos.left || c.top !== pillPos.top) {
+      lastPosRef.current = c;
+      setPillPos(c);
+    }
+  }, [pillPos, pillSize, win.width, win.height]);
+
+  function finishDrag() {
+    dragRef.current = null;
+    setDragging(false);
+    const s = stateRef.current;
+    if (s.posKey && lastPosRef.current) {
+      AsyncStorage.setItem(s.posKey, JSON.stringify(lastPosRef.current)).catch(
+        () => {
+          // Quota/private-mode failures keep the session working in memory.
+        }
+      );
+    }
+  }
+
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        // Children keep the tap; this steals the gesture only once
+        // movement proves it's a drag (see position block above).
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponderCapture: (_evt, g) =>
+          Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6,
+        onPanResponderGrant: (_evt, g) => {
+          const L = layoutRef.current;
+          if (!L) return;
+          dragRef.current = {
+            gx: g.dx,
+            gy: g.dy,
+            left: L.x,
+            top: L.y,
+            w: L.w,
+            h: L.h,
+          };
+          setDragging(true);
+        },
+        onPanResponderMove: (_evt, g) => {
+          const d = dragRef.current;
+          if (!d) return;
+          const s = stateRef.current;
+          const next = clampPos(
+            { left: d.left + (g.dx - d.gx), top: d.top + (g.dy - d.gy) },
+            d.w,
+            d.h,
+            s.winW,
+            s.winH
+          );
+          lastPosRef.current = next;
+          setPillPos(next);
+        },
+        onPanResponderRelease: finishDrag,
+        onPanResponderTerminate: finishDrag,
+      }),
+    // Created once; it reads live values through refs and stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const isGraduate = student?.schoolYear === 'Graduate';
   // The pill belongs to the tabs root: while a gate screen (forced password
@@ -166,6 +301,32 @@ export default function PilotTourPill() {
     steps.find((step) => step.key === selectedKey) || suggestedStep;
   const selectedStatus = statusFor(progress, selectedStep?.key);
 
+  // What the pill arrow does on its next click, derived from the
+  // advertised step so the subtitle, aria-label and action always agree.
+  // Click-driven cycle: pending → jump (records the visit), in_progress →
+  // open the Tried/Skip/N/A review, reviewed → advance to the next
+  // unreviewed stop, everything reviewed → the feedback form (repeat
+  // till the survey).
+  const arrowAction = useMemo(() => {
+    const step = selectedStep;
+    if (!step) return null;
+    if (step.external) return { kind: 'jump', step };
+    const status = statusFor(progress, step.key);
+    if (status === 'pending') return { kind: 'jump', step };
+    if (status === 'in_progress') return { kind: 'review', step };
+    // Reviewed — advance to the next unreviewed stop…
+    const next =
+      suggestedStep &&
+      suggestedStep.key !== step.key &&
+      !TERMINAL_TOUR_STATUSES.has(statusFor(progress, suggestedStep.key))
+        ? suggestedStep
+        : steps.find((s) => !TERMINAL_TOUR_STATUSES.has(statusFor(progress, s.key)));
+    if (next) return { kind: 'jump', step: next };
+    // …or to the feedback form once everything is reviewed.
+    const form = steps.find((s) => s.external);
+    return form ? { kind: 'jump', step: form } : { kind: 'review', step };
+  }, [selectedStep, suggestedStep, steps, progress]);
+
   // Writes a status map back, stamping started/completed like the admin twin.
   function applyStatuses(base, statuses) {
     const now = new Date().toISOString();
@@ -199,17 +360,29 @@ export default function PilotTourPill() {
     if (!current.startedAt) {
       commitProgress({ ...current, startedAt: new Date().toISOString() });
     }
-    setSelectedKey(suggestedStep?.key || null);
+    // Land the checklist on whatever the arrow would act on next.
+    setSelectedKey((arrowAction?.step || suggestedStep)?.key || null);
     setSheetOpen(true);
   }
 
-  // The pill's arrow: jump straight to the stop the pill advertises (the
-  // subtitle and this label both come from selectedStep) without opening
-  // the sheet. Records a visit (in_progress) exactly like "Try this
-  // feature" — Tried/Skip/N/A stay deliberate taps in the sheet, so the
-  // percentage reflects confirmed reviews rather than mere navigation.
+  // The pill arrow advances the click-driven cycle one phase per click:
+  // jump → (come back) → Tried/Skip/N/A review → pick one → jump → …
+  // until the feedback Google Form. The subtitle and aria-label are
+  // derived from the same arrowAction, so what the pill says is exactly
+  // what this click will do.
   function quickGo() {
-    openFeature(selectedStep);
+    const action = arrowAction;
+    if (!action) return;
+    if (action.kind === 'review') {
+      const current = progress || blankProgress();
+      if (!current.startedAt) {
+        commitProgress({ ...current, startedAt: new Date().toISOString() });
+      }
+      setSelectedKey(action.step.key);
+      setSheetOpen(true);
+      return;
+    }
+    openFeature(action.step);
   }
 
   function openFeature(step) {
@@ -278,12 +451,26 @@ export default function PilotTourPill() {
     );
   }
 
+  // Puts the draggable pill back on its default bottom-right anchor.
+  function resetPillPosition() {
+    setPillPos(null);
+    lastPosRef.current = null;
+    if (posKey) {
+      AsyncStorage.removeItem(posKey).catch(() => {});
+    }
+  }
+
   if (!eligible || !progress || !selectedStep) return null;
 
   const pillTitle = allComplete ? 'Tour complete' : `Trial Tour ${completedCount}/${steps.length}`;
+  // Subtitle mirrors the arrow's next action: "Review:" when the next
+  // click opens Tried/Skip/N/A, otherwise "Next:" for the jump target.
+  const adStep = arrowAction?.step || selectedStep;
   const pillSubtitle = allComplete
     ? 'Give feedback'
-    : `Next: ${selectedStep.external ? 'Feedback form' : selectedStep.destination}`;
+    : arrowAction?.kind === 'review'
+      ? `Review: ${adStep.destination}`
+      : `Next: ${adStep.external ? 'Feedback form' : adStep.destination}`;
   const progressPercent = steps.length
     ? Math.round((completedCount / steps.length) * 100)
     : 0;
@@ -297,7 +484,27 @@ export default function PilotTourPill() {
 
   return (
     <>
-      <View style={styles.pill}>
+      <View
+        style={[
+          styles.pill,
+          pillPos
+            ? { left: pillPos.left, top: pillPos.top }
+            : styles.pillAnchor,
+          Platform.OS === 'web'
+            ? { cursor: dragging ? 'grabbing' : 'grab' }
+            : null,
+        ]}
+        onLayout={(e) => {
+          const { x, y, width, height } = e.nativeEvent.layout;
+          layoutRef.current = { x, y, w: width, h: height };
+          setPillSize((prev) =>
+            prev && prev.w === width && prev.h === height
+              ? prev
+              : { w: width, h: height }
+          );
+        }}
+        {...pan.panHandlers}
+      >
         <TouchableOpacity
           style={styles.pillBody}
           onPress={openTour}
@@ -317,17 +524,19 @@ export default function PilotTourPill() {
             </Text>
           </View>
         </TouchableOpacity>
-        {/* Quick jump to the next stop — same visit tracking as the
-            sheet's "Try this feature"; the sheet stays one tap away. */}
+        {/* Arrow advances the click-driven cycle (jump → review → …);
+            the sheet stays one tap away via the pill body. */}
         <TouchableOpacity
           style={styles.pillGo}
           onPress={quickGo}
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={
-            selectedStep.external
-              ? 'Open feedback form'
-              : `Go to next stop: ${selectedStep.destination}`
+            arrowAction?.kind === 'review'
+              ? `Review stop: ${adStep.destination}`
+              : adStep.external
+                ? 'Open feedback form'
+                : `Go to next stop: ${adStep.destination}`
           }
         >
           <ChevronRight size={21} color="#D4BD40" />
@@ -560,6 +769,16 @@ export default function PilotTourPill() {
                     Reset local tour progress
                   </Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={resetPillPosition}
+                  style={styles.resetBtn}
+                  accessibilityRole="button"
+                >
+                  <Move size={14} color={c.textMuted} />
+                  <Text style={[styles.resetText, { color: c.textMuted }]}>
+                    Reset pill position
+                  </Text>
+                </TouchableOpacity>
               </View>
             </ScrollView>
           </View>
@@ -570,12 +789,11 @@ export default function PilotTourPill() {
 }
 
 const styles = StyleSheet.create({
-  // Floating pill — sits ABOVE the tab bar (bottom must clear ~56px of
-  // bar or the pill covers the rightmost Profile tab).
+  // Floating pill — position:absolute; anchored bottom-right by default
+  // (bottom must clear ~56px of tab bar or the pill covers the rightmost
+  // Profile tab) or moved by drag via left/top from pillPos.
   pill: {
     position: 'absolute',
-    right: 16,
-    bottom: 76,
     zIndex: 200,
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -590,6 +808,11 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 6,
     overflow: 'hidden',
+  },
+  // Default anchor, applied only while the pill has never been dragged.
+  pillAnchor: {
+    right: 16,
+    bottom: 76,
   },
   pillBody: {
     flexDirection: 'row',
