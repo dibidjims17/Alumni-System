@@ -30,7 +30,20 @@ namespace MyApp.Infrastructure.Repositories
         public async Task CreateAsync(TracerResponse response)
         {
             await _context.TracerResponses.AddAsync(response);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // A failed insert (typically the one-row-per-student unique
+                // index losing a get-or-create race) leaves the entity
+                // tracked as Added, so every later SaveChanges would retry
+                // the same doomed insert. Detach it, then let the caller
+                // re-read the winner's row and update that instead.
+                _context.Entry(response).State = EntityState.Detached;
+                throw;
+            }
         }
 
         public async Task UpdateAsync(TracerResponse response)

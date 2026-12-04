@@ -105,9 +105,26 @@ namespace MyApp.Application.Services
             // SubmittedAt.
             if (row == null)
             {
-                row = new TracerResponse { StudentId = studentId };
-                ApplyAnswers(row, answers);
-                await _tracerRepository.CreateAsync(row);
+                var created = new TracerResponse { StudentId = studentId };
+                ApplyAnswers(created, answers);
+                try
+                {
+                    await _tracerRepository.CreateAsync(created);
+                }
+                catch (Exception)
+                {
+                    // Two overlapping auto-saves (rapid Next clicks) can both
+                    // observe "no row yet" and both insert — the loser hits
+                    // the one-row-per-student unique index. Re-read to tell
+                    // that race apart from a genuine failure: the winner's
+                    // row means upsert-and-overwrite (the client always sends
+                    // the full answer set), no row means rethrow.
+                    var winner = await _tracerRepository.GetByStudentAsync(studentId);
+                    if (winner == null) throw;
+                    ApplyAnswers(winner, answers);
+                    winner.UpdatedAt = DateTime.UtcNow;
+                    await _tracerRepository.UpdateAsync(winner);
+                }
             }
             else
             {
@@ -153,9 +170,32 @@ namespace MyApp.Application.Services
             target.UpdatedAt = DateTime.UtcNow;
 
             if (row == null)
-                await _tracerRepository.CreateAsync(target);
+            {
+                try
+                {
+                    await _tracerRepository.CreateAsync(target);
+                }
+                catch (Exception)
+                {
+                    // Same get-or-create race as SaveDraftAsync: a
+                    // concurrent draft auto-save can insert the
+                    // one-row-per-student row between the read above and
+                    // this insert. The loser moves the submitted state
+                    // onto the winner's row; no row means rethrow.
+                    var winner = await _tracerRepository.GetByStudentAsync(studentId);
+                    if (winner == null) throw;
+                    isUpdate = winner.Status == "Submitted";
+                    ApplyAnswers(winner, answers);
+                    winner.Status = "Submitted";
+                    winner.SubmittedAt = DateTime.UtcNow;
+                    winner.UpdatedAt = DateTime.UtcNow;
+                    await _tracerRepository.UpdateAsync(winner);
+                }
+            }
             else
+            {
                 await _tracerRepository.UpdateAsync(target);
+            }
 
             if (!string.Equals(student.Program, canonicalProgram, StringComparison.Ordinal))
             {
