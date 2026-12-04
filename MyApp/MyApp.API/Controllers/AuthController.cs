@@ -33,6 +33,26 @@ namespace MyApp.API.Controllers
             return Ok(result);
         }
 
+        // Trial build: silent per-browser guest sessions. Anonymous by
+        // design, so it gets its own (still bounded) rate-limit policy —
+        // the strict "auth" 5/min window would lock out a whole campus
+        // NAT that shares one public IP.
+        [HttpPost("guest")]
+        [EnableRateLimiting("guest")]
+        public async Task<IActionResult> Guest([FromBody] GuestLoginRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.DeviceId))
+                return BadRequest(new { message = "Device id is required." });
+
+            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var (success, message, response) = await _authService.GuestLoginAsync(request, ipAddress);
+
+            if (!success || response == null)
+                return Unauthorized(new { message });
+
+            return Ok(response);
+        }
+
         [HttpPost("google")]
         [EnableRateLimiting("auth")]
         public async Task<IActionResult> LoginWithGoogle([FromBody] GoogleLoginRequest request)

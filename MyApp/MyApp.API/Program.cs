@@ -125,6 +125,19 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
+    // Anonymous trial guest sign-in: still bounded per IP, but far more
+    // permissive than "auth" because many testers (and their reloads)
+    // legitimately share one campus/corporate NAT address.
+    options.AddPolicy("guest", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = 60,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1)
+            }));
 });
 
 // Every stored timestamp is UTC (MySQL `datetime` carries no zone, so values

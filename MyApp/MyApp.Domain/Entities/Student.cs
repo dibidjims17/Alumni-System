@@ -19,5 +19,10 @@ namespace MyApp.Domain.Entities
         // First successful login by ANY method (password today, Google
         // sign-in when it lands). Null = account never claimed.
         public DateTime? ActivatedAt { get; set; }
+        // Trial build only: an auto-provisioned per-browser guest created by
+        // POST /api/Auth/guest for data gathering. Guests are never real
+        // alumni records — admins can filter on this flag and purge them all
+        // after the trials without touching genuine accounts.
+        public bool IsGuest { get; set; }
     }
 }

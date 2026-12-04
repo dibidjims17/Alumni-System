@@ -105,6 +105,88 @@ namespace MyApp.Application.Services
             };
         }
 
+        // Trial build: silent per-browser guest sessions. One localStorage
+        // UUID per browser maps to one guest row, so every submission stays
+        // attributable to a distinct tester ("guest-a3f2" etc.) without any
+        // login UI. Idempotent: same device always returns the same account.
+        // Guests bypass the tracer gate and password flows by construction —
+        // they are flagged IsGuest, never claimed, and hold an unusable
+        // random password, so they can only ever enter through here.
+        public async Task<(bool Success, string Message, LoginResponse? Response)> GuestLoginAsync(GuestLoginRequest request, string ipAddress)
+        {
+            var deviceId = request.DeviceId?.Trim() ?? string.Empty;
+            if (deviceId.Length is < 8 or > 64)
+                return (false, "Invalid device id.", null);
+            foreach (var c in deviceId)
+            {
+                if (!char.IsAsciiLetterOrDigit(c) && c != '-')
+                    return (false, "Invalid device id.", null);
+            }
+
+            // Stable short label derived from the device id, e.g. guest-3f9a2c1d.
+            var suffix = Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes(deviceId)))[..8].ToLowerInvariant();
+            var studentNumber = $"guest-{suffix}";
+
+            var student = await _studentRepository.GetByStudentNumberAsync(studentNumber);
+            if (student == null)
+            {
+                student = new Student
+                {
+                    StudentNumber = studentNumber,
+                    FullName = $"Guest {suffix[..4].ToUpperInvariant()}",
+                    Email = $"{studentNumber}@trial.local",
+                    Program = "Trial",
+                    // Graduates are the respondents; the tracer gate itself is
+                    // bypassed via TracerCompleted below, and directory
+                    // visibility is switched off so guests never appear in the
+                    // alumni directory.
+                    SchoolYear = "Graduate",
+                    // Unusable random secret: guests can never password-login,
+                    // and no temp-password flow can ever target them.
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                        Guid.NewGuid().ToString("N")),
+                    IsActive = true,
+                    MustChangePassword = false,
+                    ShowInDirectory = false,
+                    ActivatedAt = DateTime.UtcNow,
+                    IsGuest = true
+                };
+                await _studentRepository.CreateAsync(student);
+                await _activityLogRepository.LogStudentAsync(student.Id, "GUEST_REGISTER", "Trial guest account created", ipAddress);
+            }
+            else if (!student.IsGuest)
+            {
+                // Hash collision with a real alumni number is astronomically
+                // unlikely, but never let the anonymous endpoint hand out a
+                // token for a non-guest account.
+                return (false, "Guest sign-in unavailable.", null);
+            }
+            else if (!student.IsActive)
+            {
+                return (false, "This trial session was ended by an administrator.", null);
+            }
+
+            await _activityLogRepository.LogStudentAsync(student.Id, "GUEST_LOGIN", "Trial guest session started", ipAddress);
+
+            var token = GenerateToken(student);
+            return (true, "OK", new LoginResponse
+            {
+                Id = student.Id,
+                Token = token,
+                FullName = student.FullName,
+                StudentNumber = student.StudentNumber,
+                Program = student.Program,
+                SchoolYear = student.SchoolYear,
+                MustChangePassword = false,
+                // Guests skip the tracer pre-screening gate: the trial is
+                // about resume/career data gathering, not the questionnaire.
+                TracerCompleted = true,
+                IsGuest = true
+            });
+        }
+
         public async Task<(bool Success, string Message, LoginResponse? Response)> LoginWithGoogleAsync(string idToken, string ipAddress)
         {
             var validated = await _googleValidator.ValidateAsync(idToken);

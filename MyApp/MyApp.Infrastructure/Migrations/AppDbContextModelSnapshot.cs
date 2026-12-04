@@ -926,6 +926,9 @@ namespace MyApp.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsGuest")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<bool>("MustChangePassword")
                         .HasColumnType("tinyint(1)");
 
