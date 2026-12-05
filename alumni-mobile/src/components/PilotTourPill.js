@@ -810,9 +810,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   // Default anchor, applied only while the pill has never been dragged.
+  // Sits well above the tab bar so it clears bottom content (the CTA
+  // button and snapshot cards) instead of crowd-ing them.
   pillAnchor: {
     right: 16,
-    bottom: 76,
+    bottom: 140,
   },
   pillBody: {
     flexDirection: 'row',
