@@ -169,7 +169,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
   // touched because the sample call is skipped entirely.
   function applySampleTracer() {
     setSex((cur) => cur || 'Female');
-    setYearGraduated((cur) => cur || '2024');
+    setYearGraduated((cur) => cur || '2026');
     setContactNo((cur) => cur || '09171234567');
     setPermanentAddress((cur) => cur || 'Sample Street, Quezon City');
     setCurrentLocation((cur) => cur || 'Sample Street, Quezon City');
@@ -705,14 +705,14 @@ export default function TracerStudyScreen({ navigation, onExit }) {
               </Field>
             </QuestionCard>
 
-            <QuestionCard number="2" title="Course and year graduated" required c={c}>
-              <Field label="Course graduated" c={c} hint="choose a suggestion for consistent records">
+            <QuestionCard number="2" title="Program and year graduated" required c={c}>
+              <Field label="Program graduated" c={c} hint="choose a suggestion for consistent records">
                 <AutocompleteInput
                   value={course}
                   onChangeText={setCourse}
                   onSearch={fetchSuggestions}
                   apiType="program"
-                  placeholder="Type BSIT, BSCS, BSCPE..."
+                  placeholder="Type BSIT, BSCPE, BS Entrep..."
                 />
               </Field>
               <Field label="Year graduated" c={c} hint={`1900-${CURRENT_YEAR}`}>
@@ -1153,7 +1153,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
               rows={[
                 ['1. Full name', fullName],
                 ['1. Sex', sex],
-                ['2. Course graduated', course],
+                ['2. Program graduated', course],
                 ['2. Year graduated', yearGraduated],
                 ['3. Contact number', contactNo],
                 ['3. Email / Facebook', emailOrFb],
