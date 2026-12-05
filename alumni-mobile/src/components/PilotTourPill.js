@@ -304,16 +304,17 @@ export default function PilotTourPill() {
   // What the pill arrow does on its next click, derived from the
   // advertised step so the subtitle, aria-label and action always agree.
   // Click-driven cycle: pending → jump (records the visit), in_progress →
-  // open the Tried/Skip/N/A review, reviewed → advance to the next
-  // unreviewed stop, everything reviewed → the feedback form (repeat
-  // till the survey).
+  // mark Tried and advance (one habitual tap = real progress, so loop-
+  // tappers can't get stuck on "Try this feature"), reviewed → advance
+  // to the next unreviewed stop, everything reviewed → the feedback form
+  // (repeat till the survey).
   const arrowAction = useMemo(() => {
     const step = selectedStep;
     if (!step) return null;
     if (step.external) return { kind: 'jump', step };
     const status = statusFor(progress, step.key);
     if (status === 'pending') return { kind: 'jump', step };
-    if (status === 'in_progress') return { kind: 'review', step };
+    if (status === 'in_progress') return { kind: 'markTried', step };
     // Reviewed — advance to the next unreviewed stop…
     const next =
       suggestedStep &&
@@ -366,13 +367,19 @@ export default function PilotTourPill() {
   }
 
   // The pill arrow advances the click-driven cycle one phase per click:
-  // jump → (come back) → Tried/Skip/N/A review → pick one → jump → …
-  // until the feedback Google Form. The subtitle and aria-label are
-  // derived from the same arrowAction, so what the pill says is exactly
-  // what this click will do.
+  // jump → (come back) → mark Tried → jump → … until the feedback
+  // Google Form. The subtitle and aria-label are derived from the same
+  // arrowAction, so what the pill says is exactly what this click will do.
   function quickGo() {
     const action = arrowAction;
     if (!action) return;
+    if (action.kind === 'markTried') {
+      // In-progress stop: one arrow tap marks it Tried and advances to
+      // the next unreviewed stop (updateStatus handles both), so users
+      // who keep tapping the arrow make progress instead of looping.
+      updateStatus(action.step.key, 'tried');
+      return;
+    }
     if (action.kind === 'review') {
       const current = progress || blankProgress();
       if (!current.startedAt) {
@@ -463,14 +470,17 @@ export default function PilotTourPill() {
   if (!eligible || !progress || !selectedStep) return null;
 
   const pillTitle = allComplete ? 'Tour complete' : `Trial Tour ${completedCount}/${steps.length}`;
-  // Subtitle mirrors the arrow's next action: "Review:" when the next
-  // click opens Tried/Skip/N/A, otherwise "Next:" for the jump target.
+  // Subtitle mirrors the arrow's next action: "Mark tried:" when the
+  // next click marks an in-progress stop Tried, "Review:" when it opens
+  // the Tried/Skip/N/A sheet, otherwise "Next:" for the jump target.
   const adStep = arrowAction?.step || selectedStep;
   const pillSubtitle = allComplete
     ? 'Give feedback'
-    : arrowAction?.kind === 'review'
-      ? `Review: ${adStep.destination}`
-      : `Next: ${adStep.external ? 'Feedback form' : adStep.destination}`;
+    : arrowAction?.kind === 'markTried'
+      ? `Mark tried: ${adStep.destination}`
+      : arrowAction?.kind === 'review'
+        ? `Review: ${adStep.destination}`
+        : `Next: ${adStep.external ? 'Feedback form' : adStep.destination}`;
   const progressPercent = steps.length
     ? Math.round((completedCount / steps.length) * 100)
     : 0;
@@ -524,7 +534,7 @@ export default function PilotTourPill() {
             </Text>
           </View>
         </TouchableOpacity>
-        {/* Arrow advances the click-driven cycle (jump → review → …);
+        {/* Arrow advances the click-driven cycle (jump → mark tried → …);
             the sheet stays one tap away via the pill body. */}
         <TouchableOpacity
           style={styles.pillGo}
@@ -532,11 +542,13 @@ export default function PilotTourPill() {
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={
-            arrowAction?.kind === 'review'
-              ? `Review stop: ${adStep.destination}`
-              : adStep.external
-                ? 'Open feedback form'
-                : `Go to next stop: ${adStep.destination}`
+            arrowAction?.kind === 'markTried'
+              ? `Mark ${adStep.destination} as tried`
+              : arrowAction?.kind === 'review'
+                ? `Review stop: ${adStep.destination}`
+                : adStep.external
+                  ? 'Open feedback form'
+                  : `Go to next stop: ${adStep.destination}`
           }
         >
           <ChevronRight size={21} color="#D4BD40" />
@@ -621,25 +633,60 @@ export default function PilotTourPill() {
                   {selectedStep.description}
                 </Text>
 
+                {/* Big button = the forward action for this stop's state:
+                    pending → open it, in_progress → mark it Tried and
+                    advance (the old "Try this feature" here was the loop:
+                    testers tapped it forever without ever hitting Tried),
+                    terminal → reopen it. */}
                 <TouchableOpacity
                   style={[styles.primaryBtn, { backgroundColor: c.primary }]}
-                  onPress={() => openFeature(selectedStep)}
+                  onPress={() =>
+                    selectedStatus === 'in_progress'
+                      ? updateStatus(selectedStep.key, 'tried')
+                      : openFeature(selectedStep)
+                  }
                   activeOpacity={0.85}
                   accessibilityRole="button"
+                  accessibilityLabel={
+                    selectedStatus === 'in_progress'
+                      ? `Mark ${selectedStep.destination} as tried`
+                      : undefined
+                  }
                 >
                   {selectedStep.external ? (
                     <ExternalLink size={16} color={c.onPrimary} />
+                  ) : selectedStatus === 'in_progress' ? (
+                    <CheckCircle2 size={16} color={c.onPrimary} />
                   ) : (
                     <Play size={16} color={c.onPrimary} />
                   )}
                   <Text style={[styles.primaryBtnText, { color: c.onPrimary }]}>
                     {selectedStep.external
                       ? 'Open feedback form'
-                      : TERMINAL_TOUR_STATUSES.has(selectedStatus)
-                        ? 'Open feature again'
-                        : 'Try this feature'}
+                      : selectedStatus === 'in_progress'
+                        ? 'Yes, I tried it'
+                        : TERMINAL_TOUR_STATUSES.has(selectedStatus)
+                          ? 'Open feature again'
+                          : 'Try this feature'}
                   </Text>
                 </TouchableOpacity>
+
+                {/* While in progress, keep a small escape hatch to the
+                    feature itself so marking Tried never hides it. */}
+                {!selectedStep.external && selectedStatus === 'in_progress' ? (
+                  <TouchableOpacity
+                    style={styles.openAgainLink}
+                    onPress={() => openFeature(selectedStep)}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${selectedStep.destination} again`}
+                  >
+                    <Play size={13} color={c.primary} />
+                    <Text style={[styles.openAgainText, { color: c.primary }]}>
+                      Open again
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
 
                 <View style={styles.statusRow}>
                   {[
@@ -918,6 +965,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   primaryBtnText: { fontSize: 14.5, fontWeight: '700' },
+  // Small secondary link under "Yes, I tried it" so the feature stays
+  // reachable while the step is in progress.
+  openAgainLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 34,
+    marginTop: 6,
+  },
+  openAgainText: { fontSize: 13, fontWeight: '700' },
   statusRow: { flexDirection: 'row', gap: 8, marginTop: 9 },
   statusBtn: {
     flex: 1,
