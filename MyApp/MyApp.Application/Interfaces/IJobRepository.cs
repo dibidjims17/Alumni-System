@@ -23,6 +23,8 @@ namespace MyApp.Application.Interfaces
         Task UpdateApplicationAsync(JobApplication application);
         Task AddApplicationHistoryAsync(JobApplicationHistory history);
         Task<List<JobApplicationHistory>> GetHistoryByApplicationIdAsync(int applicationId);
+        // Applications still awaiting review, across every job — sidebar badge.
+        Task<int> CountPendingApplicationsAsync();
 
         // Deleted
         Task<Job?> GetByIdIncludingDeletedAsync(int id);

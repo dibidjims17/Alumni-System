@@ -30,6 +30,10 @@ namespace MyApp.Application.Interfaces
         // latest.Count(r => r.Status == "Pending") where latest = newest per student.
         Task<int> CountPendingLatestAsync();
 
+        // Pending records submitted within [from, to) — the month-scoped
+        // figure behind CareerReportDto.Pending, for the sidebar badge.
+        Task<int> CountPendingSubmittedBetweenAsync(DateTime from, DateTime to);
+
         Task CreateAsync(CareerRecord record);
         Task UpdateAsync(CareerRecord record);
     }

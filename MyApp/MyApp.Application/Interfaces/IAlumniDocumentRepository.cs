@@ -10,5 +10,7 @@ namespace MyApp.Application.Interfaces
         Task UpdateAsync(AlumniDocument document);
         Task DeleteAsync(AlumniDocument document);
         Task<List<AlumniDocument>?> GetByStudentNumberAsync(string studentNumber);
+        // Pending document releases across all students — sidebar badge.
+        Task<int> CountPendingAsync();
     }
 }

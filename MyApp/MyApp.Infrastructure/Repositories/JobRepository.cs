@@ -228,6 +228,15 @@ namespace MyApp.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<int> CountPendingApplicationsAsync()
+        {
+            // Applications still at "Pending" across every job — the sidebar
+            // badge on /jobs. Deleted jobs are excluded so their leftover
+            // applications don't inflate the count.
+            return await _context.JobApplications
+                .CountAsync(a => a.Status == "Pending" && !a.Job.IsDeleted);
+        }
+
         public async Task<int> GetActiveCountAsync()
         {
             // Same availability rule as the public board: deadline-passed

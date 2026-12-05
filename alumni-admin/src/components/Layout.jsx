@@ -110,7 +110,14 @@ export default function Layout() {
   const location = useLocation();
   const session = getSession();
   const { isDark, toggle } = useAdminTheme();
-  const [pendingCounts, setPendingCounts] = useState({ "/suggestions": 0, "/careers": 0, "/students": 0 });
+  const [pendingCounts, setPendingCounts] = useState({
+    "/suggestions": 0,
+    "/careers": 0,
+    "/students": 0,
+    "/documents": 0,
+    "/jobs": 0,
+    "/career-report": 0,
+  });
 
   async function handleLogout() {
     if (!(await askConfirm("Are you sure you want to sign out?"))) return;
@@ -151,13 +158,20 @@ export default function Layout() {
     async function refresh() {
       try {
         const res = await pendingCountsApi();
-        // Map API response { suggestions, careers, yearChangeRequests }
-        // to nav-path keys { "/suggestions", "/careers", "/students" }
+        // Map API response keys to nav-path keys.
+        // careers   -> /careers        (Pending proofs, latest-per-student)
+        // students  -> /students       (Pending year-change requests)
+        // careerReportMonth -> /career-report (Pending submitted THIS month,
+        //   matching the page's own month-scoped stat; the sidebar has no
+        //   month picker so it tracks the current month)
         if (!ignore) {
           setPendingCounts({
             "/suggestions": res.suggestions,
             "/careers": res.careers,
             "/students": res.yearChangeRequests,
+            "/documents": res.documents,
+            "/jobs": res.jobApplications,
+            "/career-report": res.careerReportMonth,
           });
         }
       } catch (_) { /* best-effort; badges should never break the UI */ }

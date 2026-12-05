@@ -56,5 +56,13 @@ namespace MyApp.Infrastructure.Repositories
                 .Where(d => d.StudentId == student.Id)
                 .ToListAsync();
         }
+
+        public async Task<int> CountPendingAsync()
+        {
+            // Every document still marked Pending — the sidebar badge on
+            // /documents, matching StudentDocuments' Pending status filter.
+            return await _context.AlumniDocuments
+                .CountAsync(d => d.Status == "Pending");
+        }
     }
 }

@@ -16,19 +16,25 @@ namespace MyApp.API.Controllers
         private readonly INewsSuggestionRepository _suggestionsRepo;
         private readonly ICareerRepository _careerRepo;
         private readonly IYearLevelChangeRepository _yearChangeRepo;
+        private readonly IAlumniDocumentRepository _documentRepo;
+        private readonly IJobRepository _jobRepo;
 
         public AdminController(
             IAdminAuthService adminAuthService,
             IAdminManagementService adminManagementService,
             INewsSuggestionRepository suggestionsRepo,
             ICareerRepository careerRepo,
-            IYearLevelChangeRepository yearChangeRepo)
+            IYearLevelChangeRepository yearChangeRepo,
+            IAlumniDocumentRepository documentRepo,
+            IJobRepository jobRepo)
         {
             _adminAuthService = adminAuthService;
             _adminManagementService = adminManagementService;
             _suggestionsRepo = suggestionsRepo;
             _careerRepo = careerRepo;
             _yearChangeRepo = yearChangeRepo;
+            _documentRepo = documentRepo;
+            _jobRepo = jobRepo;
         }
 
         [HttpPost("login")]
@@ -165,16 +171,26 @@ namespace MyApp.API.Controllers
         }
 
         // ─── Admin nav badge counts ────────────────────────────────────
-        // Returns { suggestions: int, careers: int, yearChangeRequests: int }
+        // Returns { suggestions: int, careers: int, yearChangeRequests: int,
+        //           documents: int, jobApplications: int, careerReportMonth: int }
         // All counts are role-safe: Staff+ see everything SuperAdmin sees.
+        // careerReportMonth mirrors CareerReportDto.Pending for the current
+        // month — the sidebar has no month context, so it uses today's month.
         [Authorize(Roles = "SuperAdmin,Staff")]
         [HttpGet("pending-counts")]
         public async Task<IActionResult> GetPendingCounts()
         {
+            var now = DateTime.UtcNow;
+            var from = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var to = from.AddMonths(1);
+
             int suggestions = await _suggestionsRepo.CountPendingAsync();
             int careers = await _careerRepo.CountPendingLatestAsync();
             int yearChangeRequests = await _yearChangeRepo.CountPendingAsync();
-            return Ok(new { suggestions, careers, yearChangeRequests });
+            int documents = await _documentRepo.CountPendingAsync();
+            int jobApplications = await _jobRepo.CountPendingApplicationsAsync();
+            int careerReportMonth = await _careerRepo.CountPendingSubmittedBetweenAsync(from, to);
+            return Ok(new { suggestions, careers, yearChangeRequests, documents, jobApplications, careerReportMonth });
         }
 
         [Authorize(Roles = "SuperAdmin")]

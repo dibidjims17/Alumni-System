@@ -118,5 +118,15 @@ namespace MyApp.Infrastructure.Repositories
                 .Where(g => g.OrderByDescending(r => r.Id).First().Status == "Pending")
                 .CountAsync();
         }
+
+        public async Task<int> CountPendingSubmittedBetweenAsync(DateTime from, DateTime to)
+        {
+            // Same rows GetSubmittedBetweenAsync returns, counted instead of
+            // materialised — backs the Career Report sidebar badge so it
+            // matches the page's own Pending stat for the month.
+            return await _context.CareerRecords
+                .CountAsync(r => r.CreatedAt >= from && r.CreatedAt < to &&
+                    r.Status == "Pending");
+        }
     }
 }
