@@ -114,7 +114,13 @@ export default function TracerStudyScreen({ navigation, onExit }) {
   // Section A — Graduate Profile (prefilled from the account)
   const fullName = student?.fullName || '';
   const [sex, setSex] = useState('');
-  const [course, setCourse] = useState(student?.program || '');
+  // Trial guest accounts were once seeded with Program = "Trial"; show the
+  // first official program instead so the field never reads "Trial".
+  const [course, setCourse] = useState(
+    student?.program === 'Trial'
+      ? 'Bachelor of Science in Information Technology'
+      : student?.program || ''
+  );
   const [yearGraduated, setYearGraduated] = useState('');
   const [contactNo, setContactNo] = useState('');
   const [emailOrFb, setEmailOrFb] = useState(student?.email || '');
@@ -169,6 +175,11 @@ export default function TracerStudyScreen({ navigation, onExit }) {
   // touched because the sample call is skipped entirely.
   function applySampleTracer() {
     setSex((cur) => cur || 'Female');
+    setCourse((cur) =>
+      cur && cur !== 'Trial'
+        ? cur
+        : 'Bachelor of Science in Information Technology'
+    );
     setYearGraduated((cur) => cur || '2026');
     setContactNo((cur) => cur || '09171234567');
     setPermanentAddress((cur) => cur || 'Sample Street, Quezon City');
@@ -208,7 +219,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
         if (TRIAL_MODE && !d?.completed && !cancelled) applySampleTracer();
         if (cancelled || !d) return; // 200-null = never answered
         if (d.sex) setSex(d.sex);
-        if (d.program) setCourse(d.program);
+        if (d.program && d.program !== 'Trial') setCourse(d.program);
         if (d.yearGraduated != null) setYearGraduated(String(d.yearGraduated));
         if (d.contactNo) setContactNo(d.contactNo);
         if (d.emailOrFb) setEmailOrFb(d.emailOrFb);

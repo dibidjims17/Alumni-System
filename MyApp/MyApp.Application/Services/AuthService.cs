@@ -137,7 +137,7 @@ namespace MyApp.Application.Services
                     StudentNumber = studentNumber,
                     FullName = $"Guest {suffix[..4].ToUpperInvariant()}",
                     Email = $"{studentNumber}@trial.local",
-                    Program = "Trial",
+                    Program = "Bachelor of Science in Information Technology",
                     // Graduates are the respondents; the tracer gate itself is
                     // bypassed via TracerCompleted below, and directory
                     // visibility is switched off so guests never appear in the
