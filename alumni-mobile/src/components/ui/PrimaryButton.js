@@ -3,19 +3,19 @@ import React from 'react';
 import { Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 
-export default function PrimaryButton({
-  title,
-  onPress,
-  disabled = false,
-  loading = false,
-  style,
-}) {
+// forwardRef so the trial tour can measure/outline the exact button a
+// gated stop asks testers to press (see pilotTour/tourHighlight.js).
+const PrimaryButton = React.forwardRef(function PrimaryButton(
+  { title, onPress, disabled = false, loading = false, style },
+  ref
+) {
   const { theme } = useTheme();
   const c = theme.colors;
   const isDisabled = disabled || loading;
 
   return (
     <TouchableOpacity
+      ref={ref}
       style={[
         styles.button,
         { backgroundColor: c.primary },
@@ -36,7 +36,9 @@ export default function PrimaryButton({
       )}
     </TouchableOpacity>
   );
-}
+});
+
+export default PrimaryButton;
 
 const styles = StyleSheet.create({
   button: {

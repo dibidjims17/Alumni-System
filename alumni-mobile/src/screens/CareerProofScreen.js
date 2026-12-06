@@ -3,7 +3,7 @@
 // Career & Employment: the graduate declares their current occupation and
 // uploads the two documents that prove it (certificate of employment and
 // work ID). The alumni office then approves or rejects the submission.
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -32,6 +32,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { assetUrl } from '../utils/media';
 import { alert as appAlert } from '../components/AppAlert';
 import { reportTourProof } from '../pilotTour/tourProof';
+import { registerTourHighlight } from '../pilotTour/tourHighlight';
 import { TRIAL_MODE } from '../config';
 import { bundledFile } from '../utils/trialAssets';
 
@@ -148,6 +149,13 @@ export default function CareerProofScreen({ navigation }) {
       setWorkId(null);
       fetchRecord().finally(() => setIsLoading(false));
     }, [isGraduate])
+  );
+
+  // Trial tour: while focused, expose Submit for Review to the tour pill
+  // so it can draw the pulsing glow ring until the stop unlocks.
+  const submitBtnRef = useRef(null);
+  useFocusEffect(
+    useCallback(() => registerTourHighlight('career-proof', submitBtnRef), [])
   );
 
   async function fetchSuggestions(term, type) {
@@ -544,6 +552,7 @@ export default function CareerProofScreen({ navigation }) {
           />
 
           <PrimaryButton
+            ref={submitBtnRef}
             title={
               isSubmitting
                 ? 'Submitting…'

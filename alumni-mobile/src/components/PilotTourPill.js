@@ -18,6 +18,7 @@ import {
   PanResponder,
   Platform,
   useWindowDimensions,
+  Animated,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -42,6 +43,10 @@ import {
   TERMINAL_TOUR_STATUSES,
 } from '../pilotTour/pilotTourConfig';
 import { subscribeTourProof } from '../pilotTour/tourProof';
+import {
+  subscribeTourHighlight,
+  getTourHighlight,
+} from '../pilotTour/tourHighlight';
 
 const STATUS_LABELS = {
   pending: 'Not started',
@@ -106,6 +111,14 @@ export default function PilotTourPill() {
   // stop's real action is detected via the tourProof bus.
   const [proofFlash, setProofFlash] = useState(null);
   const proofFlashTimerRef = useRef(null);
+  // ── Gated-stop button glow ────────────────────────────────────
+  // Measured window-space rect of the locked stop's action button
+  // (null = no ring), plus a version counter bumped when screens
+  // register/unregister their refs on the tourHighlight bus.
+  const [highlightRect, setHighlightRect] = useState(null);
+  const [highlightVersion, setHighlightVersion] = useState(0);
+  const highlightContainerRef = useRef(null);
+  const highlightPulse = useRef(new Animated.Value(0.45));
 
   // ── Draggable pill position ───────────────────────────────────
   // Absolute left/top inside the full-screen trial wrapper; null keeps
@@ -398,6 +411,102 @@ export default function PilotTourPill() {
     };
   }, []);
 
+  // Re-run the measurement pass whenever a screen registers or drops
+  // its button ref (and when the advertised stop changes).
+  useEffect(
+    () => subscribeTourHighlight(() => setHighlightVersion((v) => v + 1)),
+    []
+  );
+
+  // Which stop, if any, should glow: a gated stop that is still locked
+  // (pending/in_progress — never terminal), while its checklist sheet is
+  // closed (the backdrop would just dim the ring). The ring only appears
+  // when that stop's screen is focused, because screens register their
+  // ref through useFocusEffect.
+  const highlightKey =
+    selectedStep && selectedStep.gated && !sheetOpen &&
+    !TERMINAL_TOUR_STATUSES.has(statusFor(progress, selectedStep.key))
+      ? selectedStep.key
+      : null;
+
+  // Measure the registered button and keep the ring glued to it: the
+  // tracer relabels its Continue/Submit button between sections and
+  // layouts shift (keyboard, list reflow), so re-measure on a light
+  // interval while active. Coordinates are taken relative to the ring's
+  // own full-screen container so native status-bar offsets cancel out.
+  useEffect(() => {
+    if (!highlightKey) {
+      setHighlightRect(null);
+      return undefined;
+    }
+    let cancelled = false;
+
+    const measure = () => {
+      const targetRef = getTourHighlight(highlightKey);
+      const target = targetRef && targetRef.current;
+      if (!target) {
+        if (!cancelled) setHighlightRect(null);
+        return;
+      }
+      const apply = (x, y, w, h) => {
+        if (cancelled) return;
+        // display:none / not laid out yet → no ring (never a stale box).
+        if (!w || !h) {
+          setHighlightRect(null);
+          return;
+        }
+        setHighlightRect({ x, y, w, h });
+      };
+      const readTarget = (cx, cy) => {
+        if (typeof target.measureInWindow === 'function') {
+          target.measureInWindow((x, y, w, h) => apply(x - cx, y - cy, w, h));
+        } else if (typeof target.getBoundingClientRect === 'function') {
+          // Web fallback if a ref ever hands back a raw DOM node.
+          const r = target.getBoundingClientRect();
+          apply(r.left - cx, r.top - cy, r.width, r.height);
+        }
+      };
+      const container = highlightContainerRef.current;
+      if (container && typeof container.measureInWindow === 'function') {
+        container.measureInWindow((cx, cy) => readTarget(cx || 0, cy || 0));
+      } else {
+        readTarget(0, 0);
+      }
+    };
+
+    measure();
+    const id = setInterval(measure, 450);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [highlightKey, highlightVersion]);
+
+  // Soft pulse for the ring: opacity cycles 0.45 → 1 → 0.45 while a
+  // rect is active; stops cleanly when the stop unlocks or advances.
+  const ringActive = !!highlightRect;
+  useEffect(() => {
+    if (!ringActive) return undefined;
+    const anim = highlightPulse.current;
+    anim.setValue(0.45);
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(anim, {
+          toValue: 1,
+          duration: 620,
+          useNativeDriver: false,
+        }),
+        Animated.timing(anim, {
+          toValue: 0.45,
+          duration: 620,
+          useNativeDriver: false,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [ringActive]);
+
   function openTour() {
     const current = progress || blankProgress();
     if (!current.startedAt) {
@@ -555,6 +664,32 @@ export default function PilotTourPill() {
 
   return (
     <>
+      {/* Full-screen, tap-through container holding the pulsing glow
+          ring around the locked stop's action button. Rendered before
+          the pill so the pill/sheet always paint above it, and
+          pointerEvents="none" so it can never swallow a tap. */}
+      <View
+        ref={highlightContainerRef}
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      >
+        {highlightRect ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.highlightRing,
+              {
+                left: highlightRect.x,
+                top: highlightRect.y,
+                width: highlightRect.w,
+                height: highlightRect.h,
+                opacity: highlightPulse.current,
+              },
+            ]}
+          />
+        ) : null}
+      </View>
+
       <View
         style={[
           styles.pill,
@@ -1066,6 +1201,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 9,
     textAlign: 'center',
+  },
+  // Pulsing glow ring drawn over the gated stop's real action button
+  // (trial gold, matching the pill chevron). Transparent fill so the
+  // label underneath stays readable; opacity is animated by the pill.
+  highlightRing: {
+    position: 'absolute',
+    borderRadius: 12,
+    borderWidth: 3,
+    borderColor: '#D4BD40',
+    backgroundColor: 'transparent',
+    shadowColor: '#D4BD40',
+    shadowOpacity: 0.95,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 12,
   },
   statusRow: { flexDirection: 'row', gap: 8, marginTop: 9 },
   statusBtn: {

@@ -3,7 +3,7 @@
 // before the app unlocks. Questions follow the school's paper form
 // (Graduate_Tracer_Study_Questionnaire.docx, Sections A–E) in a step-by-
 // step flow with a review screen, mirroring ProfileSetupWizardScreen.
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import {
   Platform,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
 import apiClient from '../api/client';
 import { TRIAL_MODE } from '../config';
@@ -22,6 +23,7 @@ import AutocompleteInput from '../components/AutocompleteInput';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { alert as appAlert } from '../components/AppAlert';
 import { reportTourProof } from '../pilotTour/tourProof';
+import { registerTourHighlight } from '../pilotTour/tourHighlight';
 import AppBackground from '../components/AppBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -111,6 +113,20 @@ export default function TracerStudyScreen({ navigation, onExit }) {
   const [noticeAccepted, setNoticeAccepted] = useState(!SHOW_PARTICIPATION_NOTICE);
   const [showAll, setShowAll] = useState(false);
   const [stepError, setStepError] = useState('');
+
+  // Trial tour: the current forward button (Continue → … → Submit) is
+  // the gated stop's real action. One shared callback ref on both the
+  // Continue and Submit PrimaryButtons — only one is mounted at a time,
+  // and React swaps them without a null-then-attach gap in between.
+  const forwardBtnRef = useRef(null);
+  const setForwardBtnRef = useCallback((el) => {
+    forwardBtnRef.current = el;
+  }, []);
+  // Register only while focused so a backgrounded tracer screen can
+  // never ring a hidden button.
+  useFocusEffect(
+    useCallback(() => registerTourHighlight('tracer', forwardBtnRef), [])
+  );
 
   // Section A — Graduate Profile (prefilled from the account)
   const fullName = student?.fullName || '';
@@ -1260,9 +1276,15 @@ export default function TracerStudyScreen({ navigation, onExit }) {
         {showAll ? (
           <PrimaryButton title="Exit preview" onPress={exitFlow} style={styles.nextButton} />
         ) : step < SECTIONS.length - 1 ? (
-          <PrimaryButton title={nextButtonTitle()} onPress={next} style={styles.nextButton} />
+          <PrimaryButton
+            ref={setForwardBtnRef}
+            title={nextButtonTitle()}
+            onPress={next}
+            style={styles.nextButton}
+          />
         ) : (
           <PrimaryButton
+            ref={setForwardBtnRef}
             title={
               TRACER_BETA
                 ? 'Submit (preview)'

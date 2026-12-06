@@ -1,5 +1,5 @@
 // src/screens/ResumeScreen.js
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,7 @@ import UploadPickerCard from '../components/ui/UploadPickerCard';
 import { API_BASE_URL, TRIAL_MODE } from '../config';
 import { alert as appAlert } from '../components/AppAlert';
 import { reportTourProof } from '../pilotTour/tourProof';
+import { registerTourHighlight } from '../pilotTour/tourHighlight';
 import KebabMenu from '../components/KebabMenu';
 import { bundledFile } from '../utils/trialAssets';
 
@@ -131,6 +132,14 @@ export default function ResumeScreen({ navigation }) {
         setIsLoading(false);
       })();
     }, [isGraduate])
+  );
+
+  // Trial tour: while this screen is focused, expose the real action
+  // button to the tour pill so it can draw the pulsing glow ring —
+  // registered only on focus, so a backgrounded screen never rings.
+  const uploadFillBtnRef = useRef(null);
+  useFocusEffect(
+    useCallback(() => registerTourHighlight('resume', uploadFillBtnRef), [])
   );
 
   // Trial build: open the bundled sample beside the app so the tester can
@@ -465,6 +474,7 @@ export default function ResumeScreen({ navigation }) {
       />
 
       <PrimaryButton
+        ref={uploadFillBtnRef}
         title="Upload & Auto-fill Profile"
         onPress={handleUploadAndFill}
         loading={uploadAction === 'fill'}
