@@ -64,9 +64,12 @@ export default function JobPreferencesScreen({ navigation }) {
   }
 
   async function fetchSuggestions(term, type) {
-    const res = await apiClient.get('/Suggestions', {
-      params: { term, type },
-    });
+    // apiClient.get only takes a path (no axios-style config), so the
+    // params must be inlined — otherwise term/type were silently dropped
+    // and the autocomplete returned unfiltered results.
+    const res = await apiClient.get(
+      `/Suggestions?term=${encodeURIComponent(term || '')}&type=${encodeURIComponent(type || '')}`
+    );
     return res.data || [];
   }
 

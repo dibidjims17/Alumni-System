@@ -138,7 +138,9 @@ export default function SuggestPostScreen({ navigation }) {
   }
 
   function openPost(item) {
-    if (item.newsId) navigation.navigate('NewsDetail', { id: item.newsId });
+    // NewsDetailScreen reads route.params.newsId (same convention as
+    // NewsListScreen) — passing `id` here left it undefined.
+    if (item.newsId) navigation.navigate('NewsDetail', { newsId: item.newsId });
   }
 
   return (
