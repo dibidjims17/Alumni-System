@@ -59,9 +59,11 @@ export default function EditSkillsScreen({ route, navigation }) {
   }
 
   async function fetchSkillSuggestions(term, type) {
-    const res = await apiClient.get('/Suggestions', {
-      params: { term, type },
-    });
+    // apiClient.get only takes a path — inline the query string so the
+    // term/type aren't silently dropped (same fix as JobPreferences).
+    const res = await apiClient.get(
+      `/Suggestions?term=${encodeURIComponent(term || '')}&type=${encodeURIComponent(type || '')}`
+    );
     return res.data || [];
   }
 
