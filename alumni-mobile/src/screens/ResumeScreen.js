@@ -27,6 +27,7 @@ import PrimaryButton from '../components/ui/PrimaryButton';
 import UploadPickerCard from '../components/ui/UploadPickerCard';
 import { API_BASE_URL, TRIAL_MODE } from '../config';
 import { alert as appAlert } from '../components/AppAlert';
+import { reportTourProof } from '../pilotTour/tourProof';
 import KebabMenu from '../components/KebabMenu';
 import { bundledFile } from '../utils/trialAssets';
 
@@ -289,6 +290,9 @@ export default function ResumeScreen({ navigation }) {
       const res = await apiClient.uploadFile('/Resume/upload-fill', file.uri, file.name, 'application/pdf');
       await fetchActiveResume();
       setPendingResume(null);
+      // Trial tour: the gated "Résumé" stop only unlocks on this real
+      // Upload & Auto-fill success.
+      reportTourProof('resume');
       const filled = res.data?.filled || {};
       const parts = [];
       if (filled.workAdded > 0) parts.push(`${filled.workAdded} work experience`);

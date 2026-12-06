@@ -1,5 +1,5 @@
 // src/screens/HomeScreen.js
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import {
   Newspaper,
@@ -26,6 +26,7 @@ import AppBackground from '../components/AppBackground';
 import Skeleton from '../components/ui/Skeleton';
 import { assetUrl } from '../utils/media';
 import { alert as appAlert } from '../components/AppAlert';
+import { reportTourProof } from '../pilotTour/tourProof';
 
 const COMMUNITY_LINKS = [
   { key: 'news', label: 'News', sub: 'Updates & stories', Icon: Newspaper, target: ['CommunityTab', 'NewsList'] },
@@ -74,6 +75,9 @@ export default function HomeScreen({ navigation }) {
   const [photoUrl, setPhotoUrl] = useState(null);
   const [careerRecord, setCareerRecord] = useState(null);
   const [careerLoaded, setCareerLoaded] = useState(!isGraduate);
+  // Trial tour: fires reportTourProof('home') once, the first time the
+  // tester scrolls halfway down the feed (the "Home feed" stop's proof).
+  const homeProofFiredRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -173,6 +177,23 @@ export default function HomeScreen({ navigation }) {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={64}
+        onScroll={(e) => {
+          if (homeProofFiredRef.current) return;
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          // Half the feed seen = scrolled far enough that the viewport
+          // bottom crossed the content midpoint. Requires real scrolling
+          // (y > 0) so a short, non-scrollable feed never auto-fires —
+          // home is a soft stop, manual Tried stays as the fallback.
+          if (
+            contentOffset.y > 0 &&
+            contentSize.height > 0 &&
+            contentOffset.y + layoutMeasurement.height >= contentSize.height / 2
+          ) {
+            homeProofFiredRef.current = true;
+            reportTourProof('home');
+          }
+        }}
       >
         <View style={[styles.hero, { backgroundColor: c.brandDeep }]}>
           <View style={[styles.heroSun, { backgroundColor: c.gold }]} />

@@ -21,6 +21,7 @@ import { TRIAL_MODE } from '../config';
 import AutocompleteInput from '../components/AutocompleteInput';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { alert as appAlert } from '../components/AppAlert';
+import { reportTourProof } from '../pilotTour/tourProof';
 import AppBackground from '../components/AppBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -471,6 +472,9 @@ export default function TracerStudyScreen({ navigation, onExit }) {
 
     if (TRACER_BETA) {
       // Beta preview: nothing is recorded anywhere.
+      // Trial tour still counts the tap as the real action for the
+      // gated "Graduate tracer study" stop.
+      reportTourProof('tracer');
       appAlert(
         'Beta preview',
         'Looks great! In beta mode nothing is recorded — the live version will submit these answers.',
@@ -483,6 +487,8 @@ export default function TracerStudyScreen({ navigation, onExit }) {
     try {
       const res = await apiClient.post('/Tracer/submit', buildPayload());
       const updated = editing || res.data?.message === 'Your answers have been updated.';
+      // Trial tour: the gated tracer stop only unlocks on this real submit.
+      reportTourProof('tracer');
       appAlert(
         'Thank you!',
         updated

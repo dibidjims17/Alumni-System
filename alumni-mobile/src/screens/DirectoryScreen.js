@@ -22,6 +22,7 @@ import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
+import { reportTourProof } from '../pilotTour/tourProof';
 import useSectionSwipe from '../hooks/useSectionSwipe';
 import SectionBodyTransition from '../components/SectionBodyTransition';
 
@@ -133,6 +134,9 @@ export default function DirectoryScreen({ navigation, route }) {
 
   function submitSearch() {
     setPickerOpen(false);
+    // Trial tour: a real (non-empty) search is the proof for the
+    // "Alumni directory" stop — auto-mark it Tried.
+    if (search.trim()) reportTourProof('directory');
     loadDirectory(true, search, program);
   }
 

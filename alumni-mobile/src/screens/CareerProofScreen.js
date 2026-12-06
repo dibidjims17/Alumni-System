@@ -31,6 +31,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import { assetUrl } from '../utils/media';
 import { alert as appAlert } from '../components/AppAlert';
+import { reportTourProof } from '../pilotTour/tourProof';
 import { TRIAL_MODE } from '../config';
 import { bundledFile } from '../utils/trialAssets';
 
@@ -267,6 +268,9 @@ export default function CareerProofScreen({ navigation }) {
       await fetchRecord();
       setCertificate(null);
       setWorkId(null);
+      // Trial tour: the gated "Career proof" stop only unlocks on this
+      // real Submit for Review success.
+      reportTourProof('career-proof');
       appAlert('Submitted', res.data?.message || 'Your proof of occupation has been submitted.');
     } catch (err) {
       const message = err.response?.data?.message || 'Could not submit your proof of occupation.';

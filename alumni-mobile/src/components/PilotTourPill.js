@@ -41,6 +41,7 @@ import {
   PILOT_TOUR_STEPS,
   TERMINAL_TOUR_STATUSES,
 } from '../pilotTour/pilotTourConfig';
+import { subscribeTourProof } from '../pilotTour/tourProof';
 
 const STATUS_LABELS = {
   pending: 'Not started',
@@ -101,6 +102,10 @@ export default function PilotTourPill() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [progress, setProgress] = useState(null); // null until loaded
   const [selectedKey, setSelectedKey] = useState(null);
+  // Brief "✓ Auto-marked: <stop>" message in the pill subtitle after a
+  // stop's real action is detected via the tourProof bus.
+  const [proofFlash, setProofFlash] = useState(null);
+  const proofFlashTimerRef = useRef(null);
 
   // ── Draggable pill position ───────────────────────────────────
   // Absolute left/top inside the full-screen trial wrapper; null keeps
@@ -305,16 +310,22 @@ export default function PilotTourPill() {
   // advertised step so the subtitle, aria-label and action always agree.
   // Click-driven cycle: pending → jump (records the visit), in_progress →
   // mark Tried and advance (one habitual tap = real progress, so loop-
-  // tappers can't get stuck on "Try this feature"), reviewed → advance
-  // to the next unreviewed stop, everything reviewed → the feedback form
-  // (repeat till the survey).
+  // tappers can't get stuck on "Try this feature") — except on GATED
+  // stops, where only the real submit (reported through tourProof) can
+  // mark Tried, so the arrow re-opens the feature instead — reviewed →
+  // advance to the next unreviewed stop, everything reviewed → the
+  // feedback form (repeat till the survey).
   const arrowAction = useMemo(() => {
     const step = selectedStep;
     if (!step) return null;
     if (step.external) return { kind: 'jump', step };
     const status = statusFor(progress, step.key);
     if (status === 'pending') return { kind: 'jump', step };
-    if (status === 'in_progress') return { kind: 'markTried', step };
+    if (status === 'in_progress') {
+      return step.gated
+        ? { kind: 'unlock', step }
+        : { kind: 'markTried', step };
+    }
     // Reviewed — advance to the next unreviewed stop…
     const next =
       suggestedStep &&
@@ -356,6 +367,37 @@ export default function PilotTourPill() {
     }
   }
 
+  // ── Real-action proof → auto-mark ─────────────────────────────
+  // Screens report their success points on the tourProof bus (tracer
+  // submitted, résumé auto-filled, search run, …). The matching stop
+  // flips to Tried — advancing the pill — UNLESS the tester already
+  // made an explicit choice: skipped/not applicable/tried always win,
+  // and a gated stop is only ever unlocked by this bus (its manual
+  // buttons are hidden until then). One subscription for the pill's
+  // lifetime; the handler reads live values through a ref so it never
+  // acts on a stale progress map.
+  const proofHandlerRef = useRef(null);
+  proofHandlerRef.current = (stepKey) => {
+    if (!progress) return; // before first load — don't clobber the read
+    const step = steps.find((s) => s.key === stepKey);
+    if (!step) return; // e.g. a graduate-only stop on a non-graduate
+    if (TERMINAL_TOUR_STATUSES.has(statusFor(progress, stepKey))) return;
+    updateStatus(stepKey, 'tried');
+    setProofFlash(`✓ Auto-marked: ${step.title}`);
+    if (proofFlashTimerRef.current) clearTimeout(proofFlashTimerRef.current);
+    proofFlashTimerRef.current = setTimeout(() => setProofFlash(null), 2500);
+  };
+
+  useEffect(() => {
+    const unsubscribe = subscribeTourProof((key) =>
+      proofHandlerRef.current(key)
+    );
+    return () => {
+      unsubscribe();
+      if (proofFlashTimerRef.current) clearTimeout(proofFlashTimerRef.current);
+    };
+  }, []);
+
   function openTour() {
     const current = progress || blankProgress();
     if (!current.startedAt) {
@@ -378,6 +420,13 @@ export default function PilotTourPill() {
       // the next unreviewed stop (updateStatus handles both), so users
       // who keep tapping the arrow make progress instead of looping.
       updateStatus(action.step.key, 'tried');
+      return;
+    }
+    if (action.kind === 'unlock') {
+      // Gated stop (résumé/tracer/career proof): manual marking is
+      // disabled — re-open the feature; only the real submit, reported
+      // through the tourProof bus, unlocks this stop.
+      openFeature(action.step);
       return;
     }
     if (action.kind === 'review') {
@@ -470,20 +519,32 @@ export default function PilotTourPill() {
   if (!eligible || !progress || !selectedStep) return null;
 
   const pillTitle = allComplete ? 'Tour complete' : `Trial Tour ${completedCount}/${steps.length}`;
-  // Subtitle mirrors the arrow's next action: "Mark tried:" when the
-  // next click marks an in-progress stop Tried, "Review:" when it opens
-  // the Tried/Skip/N/A sheet, otherwise "Next:" for the jump target.
+  // Subtitle mirrors the arrow's next action: the auto-mark flash wins
+  // while shown, then "Unlock: <action>" on a gated in-progress stop,
+  // "Mark tried:" when the next click marks an in-progress stop Tried,
+  // "Review:" when it opens the Tried/Skip/N/A sheet, otherwise "Next:"
+  // for the jump target.
   const adStep = arrowAction?.step || selectedStep;
-  const pillSubtitle = allComplete
-    ? 'Give feedback'
-    : arrowAction?.kind === 'markTried'
-      ? `Mark tried: ${adStep.destination}`
-      : arrowAction?.kind === 'review'
-        ? `Review: ${adStep.destination}`
-        : `Next: ${adStep.external ? 'Feedback form' : adStep.destination}`;
+  const pillSubtitle = proofFlash
+    ? proofFlash
+    : allComplete
+      ? 'Give feedback'
+      : arrowAction?.kind === 'unlock'
+        ? `Unlock: ${adStep.proofLabel}`
+        : arrowAction?.kind === 'markTried'
+          ? `Mark tried: ${adStep.destination}`
+          : arrowAction?.kind === 'review'
+            ? `Review: ${adStep.destination}`
+            : `Next: ${adStep.external ? 'Feedback form' : adStep.destination}`;
   const progressPercent = steps.length
     ? Math.round((completedCount / steps.length) * 100)
     : 0;
+
+  // Gated stops (résumé/tracer/career proof) hide manual marking until
+  // the real submit unlocks them via the tourProof bus — until then the
+  // only way past is doing the actual action on that screen.
+  const gatedLock =
+    !!selectedStep.gated && !TERMINAL_TOUR_STATUSES.has(selectedStatus);
 
   const statusColor = (status) => {
     if (status === 'tried') return c.success;
@@ -542,13 +603,15 @@ export default function PilotTourPill() {
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={
-            arrowAction?.kind === 'markTried'
-              ? `Mark ${adStep.destination} as tried`
-              : arrowAction?.kind === 'review'
-                ? `Review stop: ${adStep.destination}`
-                : adStep.external
-                  ? 'Open feedback form'
-                  : `Go to next stop: ${adStep.destination}`
+            arrowAction?.kind === 'unlock'
+              ? `Open ${adStep.destination} to unlock: ${adStep.proofLabel}`
+              : arrowAction?.kind === 'markTried'
+                ? `Mark ${adStep.destination} as tried`
+                : arrowAction?.kind === 'review'
+                  ? `Review stop: ${adStep.destination}`
+                  : adStep.external
+                    ? 'Open feedback form'
+                    : `Go to next stop: ${adStep.destination}`
           }
         >
           <ChevronRight size={21} color="#D4BD40" />
@@ -634,28 +697,31 @@ export default function PilotTourPill() {
                 </Text>
 
                 {/* Big button = the forward action for this stop's state:
-                    pending → open it, in_progress → mark it Tried and
-                    advance (the old "Try this feature" here was the loop:
-                    testers tapped it forever without ever hitting Tried),
-                    terminal → reopen it. */}
+                    pending → open it, in_progress (soft stops) → mark it
+                    Tried and advance (the old "Try this feature" here was
+                    the loop: testers tapped it forever without ever hitting
+                    Tried), in_progress (gated stops) → go do the real
+                    action named by proofLabel, terminal → reopen it. */}
                 <TouchableOpacity
                   style={[styles.primaryBtn, { backgroundColor: c.primary }]}
                   onPress={() =>
-                    selectedStatus === 'in_progress'
+                    selectedStatus === 'in_progress' && !gatedLock
                       ? updateStatus(selectedStep.key, 'tried')
                       : openFeature(selectedStep)
                   }
                   activeOpacity={0.85}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    selectedStatus === 'in_progress'
-                      ? `Mark ${selectedStep.destination} as tried`
-                      : undefined
+                    gatedLock && selectedStatus === 'in_progress'
+                      ? `Open ${selectedStep.destination}: ${selectedStep.proofLabel}`
+                      : selectedStatus === 'in_progress'
+                        ? `Mark ${selectedStep.destination} as tried`
+                        : undefined
                   }
                 >
                   {selectedStep.external ? (
                     <ExternalLink size={16} color={c.onPrimary} />
-                  ) : selectedStatus === 'in_progress' ? (
+                  ) : selectedStatus === 'in_progress' && !gatedLock ? (
                     <CheckCircle2 size={16} color={c.onPrimary} />
                   ) : (
                     <Play size={16} color={c.onPrimary} />
@@ -663,17 +729,30 @@ export default function PilotTourPill() {
                   <Text style={[styles.primaryBtnText, { color: c.onPrimary }]}>
                     {selectedStep.external
                       ? 'Open feedback form'
-                      : selectedStatus === 'in_progress'
-                        ? 'Yes, I tried it'
-                        : TERMINAL_TOUR_STATUSES.has(selectedStatus)
-                          ? 'Open feature again'
-                          : 'Try this feature'}
+                      : gatedLock && selectedStatus === 'in_progress'
+                        ? selectedStep.proofLabel
+                        : selectedStatus === 'in_progress'
+                          ? 'Yes, I tried it'
+                          : TERMINAL_TOUR_STATUSES.has(selectedStatus)
+                            ? 'Open feature again'
+                            : 'Try this feature'}
                   </Text>
                 </TouchableOpacity>
 
+                {/* Gated + visited-but-not-submitted: spell out exactly
+                    what unlocks this stop before the action button. */}
+                {gatedLock && selectedStatus === 'in_progress' ? (
+                  <Text style={[styles.unlockHint, { color: c.warning }]}>
+                    To unlock: {selectedStep.proofLabel}
+                  </Text>
+                ) : null}
+
                 {/* While in progress, keep a small escape hatch to the
-                    feature itself so marking Tried never hides it. */}
-                {!selectedStep.external && selectedStatus === 'in_progress' ? (
+                    feature itself so marking Tried never hides it. Gated
+                    stops skip this — their big button already navigates. */}
+                {!selectedStep.external &&
+                selectedStatus === 'in_progress' &&
+                !gatedLock ? (
                   <TouchableOpacity
                     style={styles.openAgainLink}
                     onPress={() => openFeature(selectedStep)}
@@ -688,41 +767,45 @@ export default function PilotTourPill() {
                   </TouchableOpacity>
                 ) : null}
 
-                <View style={styles.statusRow}>
-                  {[
-                    ['tried', 'Tried'],
-                    ['skipped', 'Skip'],
-                    ['not_applicable', 'N/A'],
-                  ].map(([status, label]) => {
-                    const active = selectedStatus === status;
-                    return (
-                      <TouchableOpacity
-                        key={status}
-                        style={[
-                          styles.statusBtn,
-                          {
-                            backgroundColor: active
-                              ? c.tintSuccess
-                              : c.surface,
-                            borderColor: active ? c.success : c.border,
-                          },
-                        ]}
-                        onPress={() => updateStatus(selectedStep.key, status)}
-                        activeOpacity={0.8}
-                        accessibilityRole="button"
-                      >
-                        <Text
+                {/* Manual marking is hidden while a gated stop is
+                    locked — only the real submit unlocks it. */}
+                {gatedLock ? null : (
+                  <View style={styles.statusRow}>
+                    {[
+                      ['tried', 'Tried'],
+                      ['skipped', 'Skip'],
+                      ['not_applicable', 'N/A'],
+                    ].map(([status, label]) => {
+                      const active = selectedStatus === status;
+                      return (
+                        <TouchableOpacity
+                          key={status}
                           style={[
-                            styles.statusBtnText,
-                            { color: active ? c.success : c.text },
+                            styles.statusBtn,
+                            {
+                              backgroundColor: active
+                                ? c.tintSuccess
+                                : c.surface,
+                              borderColor: active ? c.success : c.border,
+                            },
                           ]}
+                          onPress={() => updateStatus(selectedStep.key, status)}
+                          activeOpacity={0.8}
+                          accessibilityRole="button"
                         >
-                          {label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                          <Text
+                            style={[
+                              styles.statusBtnText,
+                              { color: active ? c.success : c.text },
+                            ]}
+                          >
+                            {label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
 
               {/* ── Checklist ────────────────────────────────── */}
@@ -976,6 +1059,14 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   openAgainText: { fontSize: 13, fontWeight: '700' },
+  // Warning-colored line on gated stops naming the action that unlocks
+  // them ("To unlock: Submit the tracer study").
+  unlockHint: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginTop: 9,
+    textAlign: 'center',
+  },
   statusRow: { flexDirection: 'row', gap: 8, marginTop: 9 },
   statusBtn: {
     flex: 1,

@@ -52,6 +52,9 @@ export const PILOT_TOUR_STEPS = [
       'A sample résumé is pre-selected for you — review it, then tap Upload & Auto-fill Profile.',
     route: { name: 'ProfileTab', params: { screen: 'Resume' } },
     graduateOnly: true,
+    // Hard gate: the stop only unlocks when the real action succeeds.
+    gated: true,
+    proofLabel: 'Upload & Auto-fill Profile',
   },
   {
     key: 'career-proof',
@@ -61,6 +64,9 @@ export const PILOT_TOUR_STEPS = [
       'Sample job details and sample documents are attached — review everything, then tap Submit for Review.',
     route: { name: 'CareerTab', params: { screen: 'CareerProof' } },
     graduateOnly: true,
+    // Hard gate: the stop only unlocks when the real action succeeds.
+    gated: true,
+    proofLabel: 'Submit for Review',
   },
   {
     key: 'tracer',
@@ -70,6 +76,9 @@ export const PILOT_TOUR_STEPS = [
       'The alumni office needs this short questionnaire from every graduate.',
     route: { name: 'ProfileTab', params: { screen: 'TracerStudy' } },
     graduateOnly: true,
+    // Hard gate: the stop only unlocks when the questionnaire is submitted.
+    gated: true,
+    proofLabel: 'Submit the tracer study',
   },
   {
     key: 'feedback',

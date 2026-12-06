@@ -25,6 +25,7 @@ import PrimaryButton from '../components/ui/PrimaryButton';
 import UploadPickerCard from '../components/ui/UploadPickerCard';
 import Skeleton from '../components/ui/Skeleton';
 import { alert as appAlert } from '../components/AppAlert';
+import { reportTourProof } from '../pilotTour/tourProof';
 
 const MAX_TITLE = 120;
 const MAX_CONTENT = 3000;
@@ -118,6 +119,9 @@ export default function SuggestPostScreen({ navigation }) {
       setImage(null);
       const list = await apiClient.get('/NewsSuggestion/my?page=1');
       setItems(list.data?.items || []);
+      // Trial tour: a real submission is the proof for the "News & events"
+      // stop — auto-mark it Tried.
+      reportTourProof('news');
       appAlert('Submitted', res.data?.message || 'Your post was sent for review.');
     } catch (err) {
       const message = err.response?.data?.message || 'Could not submit your post.';
