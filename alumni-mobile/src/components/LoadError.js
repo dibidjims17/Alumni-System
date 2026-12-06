@@ -65,5 +65,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   text: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  retry: { alignSelf: 'stretch' },
+  // Hug the "Retry" label instead of stretching across the screen
+  // (the old alignSelf: 'stretch' made the button consume all width).
+  // The block already centers its children, so the pill stays centered.
+  retry: { paddingHorizontal: 28 },
 });

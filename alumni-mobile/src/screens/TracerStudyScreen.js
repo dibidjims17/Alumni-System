@@ -51,7 +51,7 @@ const SECTIONS = [
   { code: 'A', title: 'Graduate Profile', range: 'Questions 1-4' },
   { code: 'B', title: 'Employment Status', range: 'Employment branch' },
   { code: 'C', title: 'Employment Details', range: 'Questions 5-9' },
-  { code: 'D', title: 'Alignment to Course', range: 'Questions 10-13' },
+  { code: 'D', title: 'Alignment to Program', range: 'Questions 10-13' },
   { code: 'E', title: 'Feedback', range: 'Questions 14-15' },
   { code: null, title: 'Review Answers', range: 'Final step' },
 ];
@@ -999,7 +999,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
           <View style={showAll ? [styles.allSection, { borderTopColor: c.border }] : undefined}>
             <SectionIntro
               code="D"
-              title="Alignment to Course"
+              title="Alignment to Program"
               range="Questions 10-13"
               description="This section helps the school understand course relevance and skill gaps."
               important
@@ -1218,7 +1218,7 @@ export default function TracerStudyScreen({ navigation, onExit }) {
               c={c}
             />
             <Summary
-              title="D · Alignment to Course"
+              title="D · Alignment to Program"
               editTo={3}
               onEdit={jumpTo}
               rows={
