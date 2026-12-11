@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import {
   Briefcase, Users, Clock3, BadgeCheck, XCircle, RotateCcw,
-  Eye, Check, ExternalLink, Search as SearchIcon, Target, BellRing,
+  Eye, EyeOff, Check, ExternalLink, Search as SearchIcon, Target, BellRing,
 } from "lucide-react";
 import { API_BASE_URL } from "../config";
 import {
@@ -13,7 +13,7 @@ import { askConfirm } from "../components/confirmBus";
 import {
   SearchBox, cardGrid, card, cardTitle, cardMeta, pill, statusTone,
   ModalShell, Field, textInput, btn, btnPrimary, btnDanger,
-  toolbar, filterRow, EmptyState, pageWrap, CompactStat,
+  toolbar, filterRow, EmptyState, pageWrap, CompactStat, HelpText,
 } from "../components/kit";
 import { GridSkeleton } from "../components/Skeleton";
 
@@ -148,6 +148,26 @@ export default function Careers() {
   const [remindingId, setRemindingId] = useState(null);
   const [remindingAll, setRemindingAll] = useState(false);
   const [locallyReminded, setLocallyReminded] = useState([]);
+
+  // The "Not reported yet" grid can fill the screen when many graduates are
+  // pending — the admin can collapse it to a slim bar. Choice persists.
+  const [notReportedHidden, setNotReportedHidden] = useState(() => {
+    try {
+      return localStorage.getItem("admin-help-hidden:careers-notreported") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function toggleNotReported(next) {
+    setNotReportedHidden(next);
+    try {
+      if (next) localStorage.setItem("admin-help-hidden:careers-notreported", "1");
+      else localStorage.removeItem("admin-help-hidden:careers-notreported");
+    } catch {
+      // localStorage unavailable — collapse for this visit only.
+    }
+  }
 
   async function loadRecords() {
     setLoading(true);
@@ -304,9 +324,9 @@ export default function Careers() {
     <div style={pageWrap}>
       {/* ── Toolbar ──────────────────────────────────────── */}
       <div style={{ ...toolbar, justifyContent: "space-between", marginBottom: 16 }}>
-        <p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>
+        <HelpText id="careers">
           Review the proof of occupation alumni submit from the mobile app.
-        </p>
+        </HelpText>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button
             type="button"
@@ -383,21 +403,35 @@ export default function Careers() {
               <h3 style={{ ...cardTitle, margin: 0 }}>
                 Not reported yet — {notReported.length} graduate{notReported.length === 1 ? "" : "s"}
               </h3>
-              <p style={{ ...cardMeta, margin: "3px 0 0" }}>
-                Active graduates with no career submission. Reminders respect the 7-day cooldown.
-              </p>
+              {!notReportedHidden && (
+                <p style={{ ...cardMeta, margin: "3px 0 0" }}>
+                  Active graduates with no career submission. Reminders respect the 7-day cooldown.
+                </p>
+              )}
             </div>
-            <button
-              type="button"
-              style={btnPrimary}
-              onClick={confirmBulkRemind}
-              disabled={remindingAll}
-            >
-              <BellRing size={14} /> {remindingAll ? "Sending..." : "Send reminders to all"}
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                style={btn}
+                onClick={() => toggleNotReported(!notReportedHidden)}
+                title={notReportedHidden ? "Expand this list" : "Collapse this list"}
+              >
+                {notReportedHidden ? <Eye size={14} /> : <EyeOff size={14} />}
+                {notReportedHidden ? "Show" : "Hide"}
+              </button>
+              <button
+                type="button"
+                style={btnPrimary}
+                onClick={confirmBulkRemind}
+                disabled={remindingAll}
+              >
+                <BellRing size={14} /> {remindingAll ? "Sending..." : "Send reminders to all"}
+              </button>
+            </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: 10, marginTop: 14 }}>
+          {!notReportedHidden && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: 10, marginTop: 14 }}>
             {notReported.map((n) => {
               const inCooldown = reminderInCooldown(n);
               return (
@@ -448,7 +482,8 @@ export default function Careers() {
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </div>
       )}
 

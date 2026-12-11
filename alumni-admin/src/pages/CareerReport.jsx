@@ -16,6 +16,7 @@ import {
 import {
   pageWrap,
   pageHeader,
+  HelpText,
   card,
   cardTitle,
   cardMeta,
@@ -204,19 +205,11 @@ export default function CareerReport() {
   return (
     <div style={pageWrap}>
       <div style={{ ...pageHeader, margin: "20px 0 8px" }}>
-        <p
-          style={{
-            margin: 0,
-            color: "var(--muted)",
-            fontSize: 13.5,
-            maxWidth: 560,
-            lineHeight: 1.5,
-          }}
-        >
+        <HelpText id="career-report">
           Career submissions received in the selected month — review outcomes,
           employment and program alignment for those submissions. Exports the
           month as CSV for the school.
-        </p>
+        </HelpText>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <label
             style={{

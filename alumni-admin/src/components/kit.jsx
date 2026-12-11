@@ -542,6 +542,84 @@ export function EmptyState({ icon: Icon, title, hint, action }) {
   );
 }
 
+// ── Hideable help text ────────────────────────────────────────
+// Page-level description paragraphs that admins can dismiss for
+// good. The choice is stored in localStorage per id, so the text
+// stays hidden across reloads; a tiny "Show help" link takes its
+// place so the note can always be brought back.
+const helpHiddenKey = (id) => `admin-help-hidden:${id}`;
+
+const helpHideBtn = {
+  border: "none",
+  background: "transparent",
+  color: "var(--muted)",
+  cursor: "pointer",
+  padding: "1px 4px",
+  marginTop: 2,
+  borderRadius: 6,
+  display: "flex",
+  alignItems: "center",
+  flexShrink: 0,
+};
+
+const helpShowLink = {
+  border: "none",
+  background: "transparent",
+  color: "var(--muted)",
+  cursor: "pointer",
+  padding: 0,
+  fontSize: 12.5,
+  fontFamily: "inherit",
+  textDecoration: "underline",
+  textUnderlineOffset: 3,
+  textAlign: "left",
+};
+
+export function HelpText({ id, children, style }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(helpHiddenKey(id)) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  function setHide(next) {
+    setHidden(next);
+    try {
+      if (next) localStorage.setItem(helpHiddenKey(id), "1");
+      else localStorage.removeItem(helpHiddenKey(id));
+    } catch {
+      // localStorage unavailable (private mode) — hide for this visit only.
+    }
+  }
+
+  if (hidden) {
+    return (
+      <button type="button" onClick={() => setHide(false)} style={helpShowLink} title="Show help text again">
+        Show help
+      </button>
+    );
+  }
+
+  return (
+    <span style={{ display: "flex", alignItems: "flex-start", gap: 6, maxWidth: 600, ...style }}>
+      <p style={{ margin: 0, color: "var(--muted)", fontSize: 13.5, lineHeight: 1.5 }}>
+        {children}
+      </p>
+      <button
+        type="button"
+        onClick={() => setHide(true)}
+        style={helpHideBtn}
+        title="Hide this help text"
+        aria-label="Hide help"
+      >
+        <X size={13} />
+      </button>
+    </span>
+  );
+}
+
 // Section heading inside cards and page bodies — one rhythm everywhere.
 // Portal kicker: signature gold left bar + caps label (same as mobile).
 export function SectionTitle({ children, action }) {

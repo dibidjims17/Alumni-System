@@ -18,6 +18,7 @@ import {
 import {
   pageWrap,
   pageHeader,
+  HelpText,
   card,
   cardTitle,
   cardMeta,
@@ -308,19 +309,11 @@ export default function Tracer() {
   return (
     <div style={pageWrap}>
       <div style={{ ...pageHeader, margin: "16px 0 4px" }}>
-        <p
-          style={{
-            margin: 0,
-            color: "var(--muted)",
-            fontSize: 13.5,
-            maxWidth: 560,
-            lineHeight: 1.5,
-          }}
-        >
+        <HelpText id="tracer">
           Participation and outcomes for the Graduate Tracer Study —
           submitted responses only. Exports every response as CSV for the
           school.
-        </p>
+        </HelpText>
         <button style={btn} onClick={handleExport} disabled={exporting}>
           <Download size={15} />
           {exporting ? "Exporting…" : "Export CSV"}

@@ -10,7 +10,7 @@ import { askConfirm } from "../components/confirmBus";
 import {
   SearchBox, cardGrid, card, cardTitle, cardMeta, pill, statusTone,
   ModalShell, Field, textInput, btn, btnPrimary, btnDanger,
-  toolbar, filterRow, EmptyState, pageWrap,
+  toolbar, filterRow, EmptyState, pageWrap, HelpText,
 } from "../components/kit";
 import { GridSkeleton } from "../components/Skeleton";
 
@@ -129,10 +129,10 @@ export default function Suggestions() {
   return (
     <div style={pageWrap}>
       <div style={{ ...toolbar, justifyContent: "space-between" }}>
-        <p style={{ margin: 0, color: "var(--muted)", fontSize: 13 }}>
+        <HelpText id="suggestions">
           Post suggestions from the mobile app — endorse a business, offer
           services, or look for clients. Approved posts publish to the Community feed.
-        </p>
+        </HelpText>
         <button type="button" style={btn} onClick={load}>
           <RotateCcw size={14} /> Refresh
         </button>
