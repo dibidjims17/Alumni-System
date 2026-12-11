@@ -188,7 +188,7 @@ namespace MyApp.API.Controllers
             int careers = await _careerRepo.CountPendingLatestAsync();
             int yearChangeRequests = await _yearChangeRepo.CountPendingAsync();
             int documents = await _documentRepo.CountPendingAsync();
-            int jobApplications = await _jobRepo.CountPendingApplicationsAsync();
+            int jobApplications = await _jobRepo.CountJobsWithPendingApplicationsAsync();
             int careerReportMonth = await _careerRepo.CountPendingSubmittedBetweenAsync(from, to);
             return Ok(new { suggestions, careers, yearChangeRequests, documents, jobApplications, careerReportMonth });
         }

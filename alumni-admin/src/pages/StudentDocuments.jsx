@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { FileText, Trash2, RefreshCw, Plus } from "lucide-react";
 import {
   getStudentDocuments,
@@ -124,6 +124,8 @@ export default function StudentDocuments() {
 
   return (
     <div style={pageWrap}>
+      <Link to="/documents">← Back to Documents</Link>
+
       <div style={pageHeader}>
         <div style={{ minWidth: 0 }}>
           <p style={{ ...cardMeta, margin: 0 }}>

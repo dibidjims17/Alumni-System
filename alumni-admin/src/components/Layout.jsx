@@ -161,6 +161,9 @@ export default function Layout() {
         // Map API response keys to nav-path keys.
         // careers   -> /careers        (Pending proofs, latest-per-student)
         // students  -> /students       (Pending year-change requests)
+        // jobApplications -> /jobs     (Jobs with >=1 pending application —
+        //   counts JOBS, not applicants: one job with 4 pending shows 1; the
+        //   per-job total lives as a badge on that job's Applicants link)
         // careerReportMonth -> /career-report (Pending submitted THIS month,
         //   matching the page's own month-scoped stat; the sidebar has no
         //   month picker so it tracks the current month)

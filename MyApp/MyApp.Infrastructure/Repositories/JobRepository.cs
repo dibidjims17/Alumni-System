@@ -228,13 +228,18 @@ namespace MyApp.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<int> CountPendingApplicationsAsync()
+        public async Task<int> CountJobsWithPendingApplicationsAsync()
         {
-            // Applications still at "Pending" across every job — the sidebar
-            // badge on /jobs. Deleted jobs are excluded so their leftover
-            // applications don't inflate the count.
+            // Jobs that have at least one application still at "Pending" — the
+            // sidebar badge on /jobs counts JOBS to review, not applicants: one
+            // job with 4 pending applicants shows 1 (the 4 lives on that job's
+            // Applicants page and card badge). Deleted jobs are excluded so
+            // their leftover applications don't inflate the count.
             return await _context.JobApplications
-                .CountAsync(a => a.Status == "Pending" && !a.Job.IsDeleted);
+                .Where(a => a.Status == "Pending" && !a.Job.IsDeleted)
+                .Select(a => a.JobId)
+                .Distinct()
+                .CountAsync();
         }
 
         public async Task<int> GetActiveCountAsync()

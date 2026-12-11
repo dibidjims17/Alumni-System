@@ -51,6 +51,7 @@ namespace MyApp.Application.Services
                 IsActive = j.IsActive,
                 IsPublished = j.IsPublished,
                 ApplicantCount = j.Applications.Count,
+                PendingApplicationCount = j.Applications.Count(a => a.Status == "Pending"),
                 HasApplied = j.Applications.Any(a => a.StudentId == studentId)
             }).ToList();
 
@@ -79,6 +80,7 @@ namespace MyApp.Application.Services
                 IsActive = job.IsActive,
                 IsPublished = job.IsPublished,
                 ApplicantCount = job.Applications.Count,
+                PendingApplicationCount = job.Applications.Count(a => a.Status == "Pending"),
                 HasApplied = job.Applications.Any(a => a.StudentId == studentId)
             };
         }

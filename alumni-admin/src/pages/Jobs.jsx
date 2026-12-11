@@ -22,6 +22,24 @@ const emptyForm = {
   isPublished: true,
 };
 
+// Pending-applicant badge on the Applicants link — same gold circle
+// language as the sidebar nav badge (which counts jobs, not applicants).
+const pendingBadge = {
+  minWidth: 20,
+  height: 20,
+  padding: "0 6px",
+  borderRadius: 999,
+  background: "#F1D66B",
+  color: "#18251D",
+  fontSize: 12,
+  fontWeight: 700,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  border: "1px solid rgba(0,0,0,0.1)",
+  boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+};
+
 export default function Jobs() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -281,6 +299,14 @@ export default function Jobs() {
                   >
                     <Users size={15} />
                     Applicants
+                    {job.pendingApplicationCount > 0 && (
+                      <span
+                        style={pendingBadge}
+                        title={`${job.pendingApplicationCount} pending application${job.pendingApplicationCount === 1 ? "" : "s"}`}
+                      >
+                        {job.pendingApplicationCount}
+                      </span>
+                    )}
                   </Link>
                   <div style={{ marginLeft: "auto" }}>
                     <KebabMenu

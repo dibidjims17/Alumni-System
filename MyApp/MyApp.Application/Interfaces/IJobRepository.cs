@@ -23,8 +23,9 @@ namespace MyApp.Application.Interfaces
         Task UpdateApplicationAsync(JobApplication application);
         Task AddApplicationHistoryAsync(JobApplicationHistory history);
         Task<List<JobApplicationHistory>> GetHistoryByApplicationIdAsync(int applicationId);
-        // Applications still awaiting review, across every job — sidebar badge.
-        Task<int> CountPendingApplicationsAsync();
+        // Jobs with at least one application still awaiting review — sidebar
+        // badge counts JOBS to review (one job with 4 pending shows 1).
+        Task<int> CountJobsWithPendingApplicationsAsync();
 
         // Deleted
         Task<Job?> GetByIdIncludingDeletedAsync(int id);
