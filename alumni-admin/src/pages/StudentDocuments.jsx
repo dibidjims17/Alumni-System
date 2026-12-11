@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { FileText, Trash2, RefreshCw, Plus } from "lucide-react";
 import {
   getStudentDocuments,
@@ -9,7 +9,7 @@ import {
   deleteDocument,
 } from "../services/documentsApi";
 import {
-  pageWrap, pageHeader, cardGrid, card, cardFlush, cardHead, cardBody, cardFooter, cardTitle, cardMeta, iconTile, fieldLabel, Field, textInput, btnPrimary, btnDanger, btn, ModalShell, EmptyState, ToneSelect,
+  pageWrap, pageHeader, cardGrid, card, cardFlush, cardHead, cardBody, cardFooter, cardTitle, cardMeta, iconTile, fieldLabel, Field, textInput, btnPrimary, btnDanger, btn, ModalShell, EmptyState, ToneSelect, BackLink,
 } from "../components/kit";
 import { GridSkeleton } from "../components/Skeleton";
 import { notifyError, notifySuccess } from "../components/toastBus";
@@ -124,7 +124,7 @@ export default function StudentDocuments() {
 
   return (
     <div style={pageWrap}>
-      <Link to="/documents">← Back to Documents</Link>
+      <BackLink to="/documents">Back to Documents</BackLink>
 
       <div style={pageHeader}>
         <div style={{ minWidth: 0 }}>

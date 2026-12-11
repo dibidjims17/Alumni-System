@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { FileText, History, Download, Users } from "lucide-react";
 import { getJobApplicants, updateApplicationStatus, downloadResume, getJobById, exportApplicants, getApplicationHistory } from "../services/jobsApi";
-import { cardGrid, card, cardTitle, cardMeta, pill, statusTone, ModalShell, btn, btnPrimary, textInput, selectStyle, EmptyState, pageWrap } from "../components/kit";
+import { cardGrid, card, cardTitle, cardMeta, pill, statusTone, ModalShell, btn, btnPrimary, textInput, selectStyle, EmptyState, pageWrap, BackLink } from "../components/kit";
 import { GridSkeleton } from "../components/Skeleton";
 import { notifyError } from "../components/toastBus";
 import { askConfirm } from "../components/confirmBus";
@@ -132,7 +132,7 @@ export default function JobApplicants() {
 
   return (
     <div style={pageWrap}>
-      <Link to="/jobs">← Back to Jobs</Link>
+      <BackLink to="/jobs">Back to Jobs</BackLink>
 
       {job && (() => {
         // Same presentation rules as the Jobs list card so the job looks

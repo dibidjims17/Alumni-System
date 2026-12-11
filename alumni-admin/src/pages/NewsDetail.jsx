@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Heart, MessageCircle, Newspaper } from "lucide-react";
 import { getNewsDetail, deleteCommentAsAdmin, newsImageUrl } from "../services/newsApi";
 import CommentRow from "../components/CommentRow";
-import { card, cardTitle, cardMeta, EmptyState, pageWrap } from "../components/kit";
+import { card, cardTitle, cardMeta, EmptyState, pageWrap, BackLink } from "../components/kit";
 import { DetailSkeleton } from "../components/Skeleton";
 import { notifyError } from "../components/toastBus";
 
@@ -40,7 +40,7 @@ export default function NewsDetail() {
 
   return (
     <div style={pageWrap}>
-      <Link to="/news">← Back to News</Link>
+      <BackLink to="/news">Back to News</BackLink>
 
       {loading ? (
         <DetailSkeleton />
@@ -49,11 +49,11 @@ export default function NewsDetail() {
           icon={Newspaper}
           title="Post not found"
           hint="It may have been deleted, or the link is out of date."
-          action={<Link to="/news">Back to News</Link>}
+          action={<BackLink to="/news">Back to News</BackLink>}
         />
       ) : (
         <>
-          <div style={{ ...card, marginTop: 16 }}>
+          <div style={card}>
             <h2 style={{ ...cardTitle, fontSize: 18, margin: "0 0 4px" }}>{post.title}</h2>
             <p style={cardMeta}>
               Posted by {post.postedByAdminName} • {new Date(post.postedAt).toLocaleString()}

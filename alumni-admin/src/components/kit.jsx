@@ -2,7 +2,8 @@
 // All colors read CSS variables set by the theme provider so both light and
 // dark modes work without touching every call site.
 import { useEffect, useState, useRef } from "react";
-import { Search, X, Eye, EyeOff, Check, ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Search, X, Eye, EyeOff, Check, ChevronDown, ArrowLeft } from "lucide-react";
 import { requestDiscardConfirm } from "./discardBus";
 import { useMenuAnchor } from "./useMenuAnchor";
 // StatCard renders skeleton blocks while loading. Circular with this file
@@ -859,6 +860,18 @@ export const btnDanger = {
   fontWeight: 600,
   "--btn-variant": "danger",
 };
+
+// Shared back button for every detail page (job applicants, news detail,
+// student documents) so the way back always looks and spaces the same.
+// marginBottom is owned here so pages don't each roll their own gap.
+export function BackLink({ to, children }) {
+  return (
+    <Link to={to} style={{ ...btn, textDecoration: "none", marginBottom: 14 }}>
+      <ArrowLeft size={15} />
+      {children}
+    </Link>
+  );
+}
 
 // ------------------------------------------------------------------
 // Compact stat tile for single-row layouts - smaller, action-first
