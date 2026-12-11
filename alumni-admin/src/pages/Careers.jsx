@@ -134,7 +134,9 @@ export default function Careers() {
   const [stats, setStats] = useState(null);
   const [notReported, setNotReported] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState("");
+  // Default to Pending so the queue opens on records that still need a
+  // decision instead of the mixed All-Statuses view.
+  const [statusFilter, setStatusFilter] = useState("Pending");
   const [searchTerm, setSearchTerm] = useState("");
 
   const [selected, setSelected] = useState(null);
