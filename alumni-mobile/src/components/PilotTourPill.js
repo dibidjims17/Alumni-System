@@ -1106,7 +1106,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  pillLabels: { flex: 1, minWidth: 0 },
+  // flexBasis must be 'auto' — NOT the flex:1 shorthand's implicit 0.
+  // This pill is shrink-to-fit (maxWidth 244, no width), and in Yoga
+  // (Android) a flexBasis-0 child of an auto-width row measures 0: the
+  // shell painted but the labels collapsed to nothing. Web CSS sizing
+  // includes text content in max-content width, which masked the bug in
+  // dev. flexShrink + minWidth 0 keep numberOfLines truncation working
+  // once the pill hits the 244 cap.
+  pillLabels: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 },
   pillTitle: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
   pillSubtitle: {
     fontSize: 10.5,
