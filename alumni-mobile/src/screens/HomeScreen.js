@@ -22,7 +22,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import apiClient from '../api/client';
-import AppBackground from '../components/AppBackground';
 import Skeleton from '../components/ui/Skeleton';
 import { assetUrl } from '../utils/media';
 import { alert as appAlert } from '../components/AppAlert';
@@ -120,7 +119,6 @@ export default function HomeScreen({ navigation }) {
       style={[styles.container, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
-      <AppBackground />
       <View
         style={[
           styles.headerFill,

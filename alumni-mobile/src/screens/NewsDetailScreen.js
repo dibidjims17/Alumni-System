@@ -24,7 +24,6 @@ import { assetUrl } from '../utils/media';
 import Skeleton from '../components/ui/Skeleton';
 import ImageViewer from '../components/ImageViewer';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import { useTheme } from '../theme/ThemeContext';
 import { alert as appAlert } from '../components/AppAlert';
@@ -256,7 +255,6 @@ export default function NewsDetailScreen({ route, navigation }) {
   if (isLoading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Post" navigation={navigation} showBack />
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}
@@ -297,7 +295,6 @@ export default function NewsDetailScreen({ route, navigation }) {
     if (loadError) {
       return (
         <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Post" navigation={navigation} showBack />
         <LoadError
           error={loadError}
@@ -313,7 +310,6 @@ export default function NewsDetailScreen({ route, navigation }) {
     }
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Post" navigation={navigation} showBack />
       <View style={[styles.centered, { backgroundColor: 'transparent' }]}>
         <Text style={[styles.notFoundTitle, { color: c.text }]}>No longer available</Text>
@@ -334,7 +330,6 @@ export default function NewsDetailScreen({ route, navigation }) {
   function renderContent() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Post" navigation={navigation} showBack />
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}

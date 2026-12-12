@@ -24,7 +24,6 @@ import PrimaryButton from '../components/ui/PrimaryButton';
 import { alert as appAlert } from '../components/AppAlert';
 import { reportTourProof } from '../pilotTour/tourProof';
 import { registerTourHighlight } from '../pilotTour/tourHighlight';
-import AppBackground from '../components/AppBackground';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // ─── BETA SWITCH ────────────────────────────────────────────────────────────
@@ -533,7 +532,6 @@ export default function TracerStudyScreen({ navigation, onExit }) {
         style={{ flex: 1, backgroundColor: 'transparent' }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <AppBackground />
         {/* Green brand band — keeps the status bar on-theme (portal hero). */}
         <View style={[styles.noticeTop, { backgroundColor: c.brandDeep, paddingTop: insets.top + 10 }]}>
           <Text style={styles.noticeTopText}>GRADUATE TRACER STUDY</Text>
@@ -600,7 +598,6 @@ export default function TracerStudyScreen({ navigation, onExit }) {
       style={{ flex: 1, backgroundColor: 'transparent' }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppBackground />
 
       {/* Progress header — Step N of 6, section dots, beta Skip / View all.
           Green portal header: fills the status-bar inset, gold strip below. */}

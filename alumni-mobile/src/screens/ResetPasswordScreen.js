@@ -15,7 +15,6 @@ import PrimaryButton from '../components/ui/PrimaryButton';
 import PasswordField from '../components/ui/PasswordField';
 import PasswordChecklist, { passwordMeetsAll } from '../components/ui/PasswordChecklist';
 import { alert as appAlert } from '../components/AppAlert';
-import AppBackground from '../components/AppBackground';
 
 export default function ResetPasswordScreen({ route, navigation }) {
   const { identifier } = route.params;
@@ -102,7 +101,6 @@ export default function ResetPasswordScreen({ route, navigation }) {
       style={[styles.container, { backgroundColor: 'transparent' }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppBackground />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}

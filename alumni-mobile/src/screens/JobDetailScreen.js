@@ -14,7 +14,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import apiClient from '../api/client';
 import { alert as appAlert } from '../components/AppAlert';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError, { errorMessage } from '../components/LoadError';
 import { formatSalary, deadlineInfo } from '../utils/jobs';
 import { useTheme } from '../theme/ThemeContext';
@@ -108,7 +107,6 @@ export default function JobDetailScreen({ route, navigation }) {
   if (isLoading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Job Details" navigation={navigation} showBack />
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}
@@ -138,7 +136,6 @@ export default function JobDetailScreen({ route, navigation }) {
     if (loadError) {
       return (
         <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Job Details" navigation={navigation} showBack />
         <LoadError
           error={loadError}
@@ -154,7 +151,6 @@ export default function JobDetailScreen({ route, navigation }) {
     }
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Job Details" navigation={navigation} showBack />
       <View style={[styles.centered, { backgroundColor: 'transparent' }]}>
         <Text style={[styles.notFoundTitle, { color: c.text }]}>No longer available</Text>
@@ -178,7 +174,6 @@ export default function JobDetailScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-    <AppBackground />
     <AppHeader title="Job Details" navigation={navigation} showBack />
     <ScrollView
       style={[styles.container, { backgroundColor: 'transparent' }]}

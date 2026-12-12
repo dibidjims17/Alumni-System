@@ -17,7 +17,6 @@ import { useTheme } from '../theme/ThemeContext';
 import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import useSectionSwipe from '../hooks/useSectionSwipe';
@@ -167,7 +166,6 @@ export default function JobsListScreen({ navigation, route }) {
         style={[styles.container, { backgroundColor: 'transparent' }]}
         edges={['top', 'left', 'right']}
       >
-        <AppBackground />
         <AppHeader title="Career" navigation={navigation} />
         <SectionTabs items={CAREER_TABS} active="JobsList" navigation={navigation} />
         <SectionBodyTransition route={route} panHandlers={swipeHandlers}>
@@ -186,7 +184,6 @@ export default function JobsListScreen({ navigation, route }) {
       style={[styles.container, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
-      <AppBackground />
       <AppHeader title="Career" navigation={navigation} />
       <SectionTabs items={CAREER_TABS} active="JobsList" navigation={navigation} />
       <SectionBodyTransition route={route} panHandlers={swipeHandlers}>

@@ -22,7 +22,6 @@ import { useAuth } from '../context/AuthContext';
 import { alert as appAlert } from '../components/AppAlert';
 import { useTheme } from '../theme/ThemeContext';
 import PasswordField from '../components/ui/PasswordField';
-import AppBackground from '../components/AppBackground';
 import { signInWithGoogle, isGoogleCancelled, googleSetupMessage } from '../auth/google';
 import { TRIAL_MODE } from '../config';
 
@@ -103,7 +102,6 @@ export default function LoginScreen({ navigation }) {
       style={[styles.container, compact && styles.containerCompact, { backgroundColor: 'transparent' }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppBackground />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}

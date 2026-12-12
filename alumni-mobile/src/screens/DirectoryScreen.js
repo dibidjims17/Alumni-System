@@ -18,7 +18,6 @@ import { API_BASE_URL } from '../config';
 import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
@@ -182,7 +181,6 @@ export default function DirectoryScreen({ navigation, route }) {
       style={[styles.safe, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
-      <AppBackground />
       <AppHeader title="Community" navigation={navigation} />
       <SectionTabs items={COMMUNITY_TABS} active="Directory" navigation={navigation} />
       <SectionBodyTransition route={route} panHandlers={swipeHandlers}>

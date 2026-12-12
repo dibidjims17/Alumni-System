@@ -9,7 +9,6 @@ import { useAuth } from '../context/AuthContext';
 import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError, { errorMessage } from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import { useTheme } from '../theme/ThemeContext';
@@ -171,7 +170,6 @@ export default function EventsListScreen({ navigation, route }) {
       style={[styles.container, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
-      <AppBackground />
       <AppHeader title="Community" navigation={navigation} />
       <SectionTabs items={tabs} active="EventsList" navigation={navigation} />
       <SectionBodyTransition route={route} panHandlers={swipeHandlers}>

@@ -21,7 +21,6 @@ import * as DocumentPicker from 'expo-document-picker';
 import { BadgeCheck, Clock, XCircle, Target } from 'lucide-react-native';
 import apiClient from '../api/client';
 import { appendUpload } from '../utils/uploads';
-import AppBackground from '../components/AppBackground';
 import AppHeader from '../components/AppHeader';
 import Skeleton from '../components/ui/Skeleton';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -291,7 +290,6 @@ export default function CareerProofScreen({ navigation }) {
   if (!isGraduate) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Career & Employment" navigation={navigation} showBack />
         <View style={[styles.centered, { backgroundColor: c.background }]}>
           <Text style={[styles.infoText, { color: c.textMuted }]}>
@@ -305,7 +303,6 @@ export default function CareerProofScreen({ navigation }) {
   if (isLoading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Career & Employment" navigation={navigation} showBack />
         <View style={styles.loadingWrap}>
           <View style={[styles.skeletonCard, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -320,7 +317,6 @@ export default function CareerProofScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Career & Employment" navigation={navigation} showBack />
       <KeyboardAvoidingView
         style={{ flex: 1 }}

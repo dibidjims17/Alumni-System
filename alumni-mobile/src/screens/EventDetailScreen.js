@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import apiClient from '../api/client';
 import { assetUrl } from '../utils/media';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError, { errorMessage } from '../components/LoadError';
 import ImageViewer from '../components/ImageViewer';
 import Skeleton from '../components/ui/Skeleton';
@@ -100,7 +99,6 @@ export default function EventDetailScreen({ route, navigation }) {
   if (isLoading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Event Details" navigation={navigation} showBack />
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}
@@ -130,7 +128,6 @@ export default function EventDetailScreen({ route, navigation }) {
     if (loadError) {
       return (
         <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Event Details" navigation={navigation} showBack />
         <LoadError
           error={loadError}
@@ -146,7 +143,6 @@ export default function EventDetailScreen({ route, navigation }) {
     }
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Event Details" navigation={navigation} showBack />
       <View style={[styles.centered, { backgroundColor: 'transparent' }]}>
         <Text style={[styles.notFoundTitle, { color: c.text }]}>No longer available</Text>
@@ -166,7 +162,6 @@ export default function EventDetailScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-    <AppBackground />
     <AppHeader title="Event Details" navigation={navigation} showBack />
     <ScrollView
       style={[styles.container, { backgroundColor: 'transparent' }]}

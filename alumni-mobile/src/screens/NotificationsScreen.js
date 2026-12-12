@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import apiClient from '../api/client';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -153,7 +152,6 @@ export default function NotificationsScreen({ navigation }) {
   if (isLoading) {
     return (
       <View style={[styles.container, { backgroundColor: 'transparent', padding: 16 }]}>
-        <AppBackground />
         {[0, 1, 2, 3].map((i) => (
           <View
             key={i}
@@ -170,7 +168,6 @@ export default function NotificationsScreen({ navigation }) {
 
   return (
     <View style={[styles.container, { backgroundColor: 'transparent' }]}>
-      <AppBackground />
       <TouchableOpacity
         style={[styles.markAllButton, { backgroundColor: c.primaryTint, borderColor: c.primary }]}
         onPress={handleMarkAllRead}

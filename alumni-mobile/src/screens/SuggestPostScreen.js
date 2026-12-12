@@ -20,7 +20,6 @@ import apiClient from '../api/client';
 import { appendUpload } from '../utils/uploads';
 import { useTheme } from '../theme/ThemeContext';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import UploadPickerCard from '../components/ui/UploadPickerCard';
 import Skeleton from '../components/ui/Skeleton';
@@ -145,7 +144,6 @@ export default function SuggestPostScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Suggest a Post" navigation={navigation} showBack />
       <ScrollView
         contentContainerStyle={styles.content}

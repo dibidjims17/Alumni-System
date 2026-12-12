@@ -17,7 +17,6 @@ import DiscardDialog from '../components/DiscardDialog';
 import { useTheme } from '../theme/ThemeContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import AutocompleteInput from '../components/AutocompleteInput';
-import AppBackground from '../components/AppBackground';
 import LoadError, { errorMessage } from '../components/LoadError';
 
 export default function JobPreferencesScreen({ navigation }) {
@@ -103,7 +102,6 @@ export default function JobPreferencesScreen({ navigation }) {
   if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <AppBackground />
         <ScrollView
           style={[styles.container, { backgroundColor: 'transparent' }]}
           contentContainerStyle={{ padding: 16 }}
@@ -125,7 +123,6 @@ export default function JobPreferencesScreen({ navigation }) {
   if (loadError) {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <AppBackground />
         <LoadError
           error={loadError}
           message="Couldn't load job preferences. Check your connection and try again."
@@ -142,7 +139,6 @@ export default function JobPreferencesScreen({ navigation }) {
   return (
     <>
       <DiscardDialog {...discardDialog} />
-      <AppBackground />
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}
         contentContainerStyle={{ padding: 16 }}

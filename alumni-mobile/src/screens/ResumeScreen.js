@@ -20,7 +20,6 @@ import { Download, ExternalLink, Trash2 } from 'lucide-react-native';
 import apiClient from '../api/client';
 import Skeleton from '../components/ui/Skeleton';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -328,7 +327,6 @@ export default function ResumeScreen({ navigation }) {
   if (!isGraduate) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Résumé" navigation={navigation} showBack />
         <View style={[styles.centered, { backgroundColor: c.background }]}>
           <Text style={[styles.infoText, { color: c.textMuted }]}>
@@ -342,7 +340,6 @@ export default function ResumeScreen({ navigation }) {
   if (isLoading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-        <AppBackground />
         <AppHeader title="Résumé" navigation={navigation} showBack />
         <View style={[styles.container, { backgroundColor: 'transparent', padding: 16 }]}>
           <View style={[styles.skeletonCard, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -358,7 +355,6 @@ export default function ResumeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Résumé" navigation={navigation} showBack />
       <ScrollView
         style={[styles.container, { backgroundColor: 'transparent' }]}

@@ -10,7 +10,6 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { FileText, ChevronRight } from 'lucide-react-native';
 import apiClient from '../api/client';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import { useTheme } from '../theme/ThemeContext';
 import Skeleton from '../components/ui/Skeleton';
@@ -101,7 +100,6 @@ export default function DocumentsScreen() {
   if (isLoading) {
     return (
       <View style={[styles.container, { backgroundColor: 'transparent' }]}>
-        <AppBackground />
         <View style={styles.loadingWrap}>
           {[0, 1, 2, 3].map((i) => (
             <View
@@ -119,7 +117,6 @@ export default function DocumentsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: 'transparent' }]}>
-      <AppBackground />
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}

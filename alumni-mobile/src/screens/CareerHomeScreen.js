@@ -23,7 +23,6 @@ import {
 import apiClient from '../api/client';
 import { useTheme } from '../theme/ThemeContext';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import SectionTabs from '../components/SectionTabs';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -125,7 +124,6 @@ export default function CareerHomeScreen({ navigation, route }) {
       style={styles.container}
       edges={['top', 'left', 'right']}
     >
-      <AppBackground />
       <AppHeader title="Career" navigation={navigation} />
       <SectionTabs items={CAREER_TABS} active="CareerHome" navigation={navigation} />
 

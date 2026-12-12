@@ -23,7 +23,6 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import ProfileCompleteness, { computeCompleteness } from '../components/ProfileCompleteness';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError from '../components/LoadError';
 import Skeleton from '../components/ui/Skeleton';
 import { alert as appAlert } from '../components/AppAlert';
@@ -250,7 +249,6 @@ export default function ProfileScreen({ navigation }) {
   if (loadError && !isLoading && !profile) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: 'transparent' }]} edges={['top']}>
-        <AppBackground />
         <AppHeader title="Profile" navigation={navigation} />
         <LoadError
           error={loadError}
@@ -265,7 +263,6 @@ export default function ProfileScreen({ navigation }) {
   if (isLoading || !profile) {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: 'transparent' }]} edges={['top']}>
-        <AppBackground />
         <AppHeader title="Profile" navigation={navigation} />
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Skeleton width={104} height={104} borderRadius={52} style={styles.skeletonAvatar} />
@@ -298,7 +295,6 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: 'transparent' }]} edges={['top', 'left', 'right']}>
-      <AppBackground />
       <AppHeader title="Profile" navigation={navigation} />
 
       <ScrollView

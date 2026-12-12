@@ -19,7 +19,6 @@ import { assetUrl } from '../utils/media';
 import SearchBar from '../components/SearchBar';
 import SectionTabs from '../components/SectionTabs';
 import AppHeader from '../components/AppHeader';
-import AppBackground from '../components/AppBackground';
 import LoadError, { errorMessage } from '../components/LoadError';
 import ImageViewer from '../components/ImageViewer';
 import Skeleton from '../components/ui/Skeleton';
@@ -309,7 +308,6 @@ export default function NewsListScreen({ navigation, route }) {
       style={[styles.container, { backgroundColor: 'transparent' }]}
       edges={['top', 'left', 'right']}
     >
-      <AppBackground />
       <AppHeader title="Community" navigation={navigation} />
       <SectionTabs items={tabs} active="NewsList" navigation={navigation} />
       <SectionBodyTransition route={route} panHandlers={swipeHandlers}>
