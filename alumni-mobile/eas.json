@@ -15,6 +15,15 @@
         "EXPO_PUBLIC_API_URL": "https://reunio-api-production-35f0d0ba.up.railway.app/api"
       }
     },
+    "preview-trial": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://reunio-api-production-35f0d0ba.up.railway.app/api",
+        "EXPO_PUBLIC_TRIAL_MODE": "true"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "env": {
