@@ -12,10 +12,12 @@ namespace MyApp.API.Controllers
     public class NotificationController : ControllerBase
     {
         private readonly INotificationService _notificationService;
+        private readonly ILogger<NotificationController> _logger;
 
-        public NotificationController(INotificationService notificationService)
+        public NotificationController(INotificationService notificationService, ILogger<NotificationController> logger)
         {
             _notificationService = notificationService;
+            _logger = logger;
         }
 
         private int GetStudentId() =>
@@ -54,7 +56,14 @@ namespace MyApp.API.Controllers
         [HttpPut("push-token")]
         public async Task<IActionResult> RegisterPushToken([FromBody] RegisterPushTokenRequest request)
         {
-            await _notificationService.RegisterPushTokenAsync(GetStudentId(), request.Token, request.Platform);
+            var studentId = GetStudentId();
+            await _notificationService.RegisterPushTokenAsync(studentId, request.Token, request.Platform);
+            // Log enough to match a device against later push attempts
+            // without storing the full token.
+            var prefix = request.Token.Length > 24 ? request.Token.Substring(0, 24) : request.Token;
+            _logger.LogInformation(
+                "Push token registered: student {StudentId}, platform {Platform}, token {TokenPrefix}...",
+                studentId, request.Platform, prefix);
             return Ok(new { message = "Push token registered." });
         }
 
