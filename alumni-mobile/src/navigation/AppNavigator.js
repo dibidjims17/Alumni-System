@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../theme/ThemeContext';
 import { TRIAL_MODE } from '../config';
 import { navigationRef } from './navRef';
+import { SafeAreaProvider, useSafeAreaInsets, useSafeAreaFrame } from 'react-native-safe-area-context';
 import TrialBanner from '../components/TrialBanner';
 import PilotTourPill from '../components/PilotTourPill';
 
@@ -509,6 +510,10 @@ export default function AppNavigator() {
   const { student, isLoading } = useAuth();
   const { theme } = useTheme();
   const c = theme.colors;
+  // Root safe-area values, used to seed the nested provider below the
+  // trial banner without a first-frame flash (see the wrap in the return).
+  const rootInsets = useSafeAreaInsets();
+  const rootFrame = useSafeAreaFrame();
 
   // Tracer pre-screening gate (beta): graduates who haven't answered see the
   // questionnaire instead of the tabs. Skip/finish dismisses it for this
@@ -563,6 +568,22 @@ export default function AppNavigator() {
     // owns the layout and the navigators' flex:1 roots fill the rest.
     <View style={{ flex: 1 }}>
       {TRIAL_MODE ? <TrialBanner /> : null}
+      {/* Nested safe-area provider placed BELOW the trial banner: insets
+          are measured against the provider's own screen position, so
+          while the banner occupies the status-bar strip everything inside
+          sees a zero top inset — screens start flush under the banner
+          instead of re-applying the status-bar padding a second time
+          (the huge gap under the banner). With no banner above it, the
+          provider sits at the window top and reports the normal inset.
+          initialMetrics seeds top:0 for the trial build so the first
+          frame is already correct (banner is always up on mount). */}
+      <SafeAreaProvider
+        initialMetrics={
+          TRIAL_MODE
+            ? { frame: rootFrame, insets: { ...rootInsets, top: 0 } }
+            : undefined
+        }
+      >
       <NavigationContainer ref={navigationRef} linking={LINKING}>
       {!student ? (
         <HomeStackNav.Navigator screenOptions={authOptions}>
@@ -592,6 +613,7 @@ export default function AppNavigator() {
           <AppTabs />
         )}
       </NavigationContainer>
+      </SafeAreaProvider>
       {TRIAL_MODE ? <PilotTourPill /> : null}
     </View>
   );
