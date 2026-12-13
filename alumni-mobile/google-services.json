@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "622202161899",
+    "project_id": "reunio-alumni",
+    "storage_bucket": "reunio-alumni.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:622202161899:android:38a91652ec4e3966764cae",
+        "android_client_info": {
+          "package_name": "com.dibidjims17.alumnimobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMu1nUThX1ZEg7EgYWri1klYZfa59lbDk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
