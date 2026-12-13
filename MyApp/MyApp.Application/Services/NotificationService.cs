@@ -107,6 +107,30 @@ namespace MyApp.Application.Services
             return (true, "Career reminder sent by in-app notification and device push when available.");
         }
 
+        // Admin reviewed a career proof: the graduate learns the outcome and
+        // the admin's note (in-app + push; mirrors NotifySuggestionReviewedAsync).
+        public async Task NotifyCareerReviewAsync(int studentId, bool approved, string? note, int recordId)
+        {
+            var message = approved
+                ? "Your career proof has been reviewed and approved."
+                : $"Your career proof was not approved{(string.IsNullOrWhiteSpace(note) ? "." : $": {note}")}";
+
+            var notification = new Notification
+            {
+                StudentId = studentId,
+                Title = approved ? "Career Proof Approved" : "Career Proof Needs Attention",
+                Message = message,
+                Type = "CAREER_REVIEW",
+                RelatedId = recordId,
+                CreatedAt = DateTime.UtcNow
+            };
+            await _notificationRepository.CreateAsync(notification);
+
+            var tokens = await _pushTokenRepository.GetTokensByStudentIdAsync(studentId);
+            await _pushService.SendAsync(tokens, notification.Title, notification.Message,
+                notification.Type, notification.RelatedId);
+        }
+
         // Cooldown lookup shared by the Careers screen: which graduates have
         // an active career reminder (unread or sent within the cooldown), so
         // the admin UI can disable the remind buttons before the API rejects

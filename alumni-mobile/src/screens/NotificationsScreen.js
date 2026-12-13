@@ -90,6 +90,7 @@ export default function NotificationsScreen({ navigation }) {
         break;
       case 'CAREER_REMINDER':
       case 'CAREER_RESUBMIT_REMINDER':
+      case 'CAREER_REVIEW':
         if (isGraduate) {
           navigation.navigate('CareerTab', { screen: 'CareerProof' });
         } else {

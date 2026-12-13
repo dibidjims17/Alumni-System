@@ -16,6 +16,7 @@ namespace MyApp.Application.Interfaces
         Task NotifyEventPostedAsync(string eventTitle, int eventId);
         Task NotifySuggestionReviewedAsync(int studentId, bool approved, string title, string? note, int? newsId);
         Task<(bool Sent, string Message)> NotifyCareerReminderAsync(int studentId, bool needsResubmission);
+        Task NotifyCareerReviewAsync(int studentId, bool approved, string? note, int recordId);
 
         // Cooldown lookup for the admin reminder buttons: studentId -> newest
         // active career reminder (unread or sent within the cooldown window).

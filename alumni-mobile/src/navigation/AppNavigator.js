@@ -18,6 +18,7 @@ import { navigationRef } from './navRef';
 import { SafeAreaProvider, useSafeAreaInsets, useSafeAreaFrame } from 'react-native-safe-area-context';
 import TrialBanner from '../components/TrialBanner';
 import PilotTourPill from '../components/PilotTourPill';
+import { useOpenNotificationOnTap } from '../notifications/openOnTap';
 
 import LoginScreen from '../screens/LoginScreen';
 import ChangePasswordScreen from '../screens/ChangePasswordScreen';
@@ -519,6 +520,10 @@ export default function AppNavigator() {
   // questionnaire instead of the tabs. Skip/finish dismisses it for this
   // session only — the real submission flag lives on the server, so a fresh
   // login shows it again until the response is recorded.
+  // Tapping a push notification opens the screen it is about; deferred
+  // until the tab navigator is the active root (see openOnTap.js).
+  useOpenNotificationOnTap(student, () => activeRoot === 'tabs');
+
   const [tracerDismissed, setTracerDismissed] = React.useState(false);
   const showTracerGate =
     !tracerDismissed &&

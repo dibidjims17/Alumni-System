@@ -225,6 +225,19 @@ namespace MyApp.Application.Services
                     : $"Rejected career proof for alumni record {record.StudentId}",
                 ipAddress);
 
+            // In-app + push so the graduate learns the outcome without
+            // polling the Career screen. Best-effort: a push failure must
+            // not roll back an already-saved review.
+            try
+            {
+                await _notificationService.NotifyCareerReviewAsync(
+                    record.StudentId, status == "Approved", note, record.Id);
+            }
+            catch
+            {
+                // Review is saved; notification delivery is best-effort.
+            }
+
             return (true, status == "Approved"
                 ? "Submission approved."
                 : "Submission rejected.");
