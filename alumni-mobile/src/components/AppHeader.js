@@ -10,6 +10,7 @@ import { Moon, Sun, Bell, ChevronLeft } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
+import AppLogo from './AppLogo';
 import apiClient from '../api/client';
 
 // Shared themed header bar: CDM portal style — deep-green bar that fills the
@@ -58,7 +59,11 @@ export default function AppHeader({ title, navigation, showBack }) {
           >
             <ChevronLeft size={24} color="#FFFFFF" />
           </TouchableOpacity>
-        ) : null}
+        ) : (
+          // Root headers carry the brand mark (the bar is brand-green in
+          // both modes -> always the pale badge).
+          <AppLogo size={30} variant="brand" style={styles.brandMark} />
+        )}
         <Text style={[styles.title, { color: '#FFFFFF' }]} numberOfLines={1}>
           {title}
         </Text>
@@ -102,6 +107,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   title: { flex: 1, fontSize: 19, fontWeight: '800', letterSpacing: 0.3 },
+  brandMark: { marginRight: 8 },
   backButton: { padding: 4, marginLeft: -4, marginRight: 2 },
   actions: {
     flexDirection: 'row',

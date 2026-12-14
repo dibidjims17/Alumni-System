@@ -18,6 +18,7 @@ import { navigationRef } from './navRef';
 import { SafeAreaProvider, useSafeAreaInsets, useSafeAreaFrame } from 'react-native-safe-area-context';
 import TrialBanner from '../components/TrialBanner';
 import PilotTourPill from '../components/PilotTourPill';
+import AppLogo from '../components/AppLogo';
 import { useOpenNotificationOnTap } from '../notifications/openOnTap';
 
 import LoginScreen from '../screens/LoginScreen';
@@ -542,12 +543,16 @@ export default function AppNavigator() {
         : 'tabs';
 
   if (isLoading) {
+    // Branded boot screen: matches the native splash (pale badge on
+    // brandDeep) so startup reads as one continuous surface instead of
+    // a bare spinner on green.
     return (
       <View
         style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: c.brandDeep }}
       >
         <StatusBar barStyle="light-content" backgroundColor={c.brandDeep} />
-        <ActivityIndicator size="large" color={c.gold} />
+        <AppLogo size={148} variant="brand" />
+        <ActivityIndicator size="small" color={c.gold} style={{ marginTop: 30 }} />
       </View>
     );
   }

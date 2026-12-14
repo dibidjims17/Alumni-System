@@ -13,13 +13,13 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Image,
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { MapPin, CalendarDays, Users } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { alert as appAlert } from '../components/AppAlert';
+import AppLogo from '../components/AppLogo';
 import { useTheme } from '../theme/ThemeContext';
 import PasswordField from '../components/ui/PasswordField';
 import { signInWithGoogle, isGoogleCancelled, googleSetupMessage } from '../auth/google';
@@ -121,10 +121,10 @@ export default function LoginScreen({ navigation }) {
             <View style={[styles.heroBlob, styles.heroBlobAlt, { bottom: -48, left: -30 }]} />
 
             <View style={styles.brandRow}>
-              <Image
-                source={require('../../assets/schoolLogo.png')}
+              <AppLogo
+                size={46}
+                variant="brand"
                 style={[styles.brandLogo, compact && styles.brandLogoCompact]}
-                resizeMode="contain"
               />
               <View>
                 <Text style={styles.brandName}>Reunio</Text>

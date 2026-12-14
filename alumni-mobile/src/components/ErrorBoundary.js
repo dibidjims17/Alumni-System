@@ -9,6 +9,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import AppLogo from './AppLogo';
 
 class ErrorBoundaryCore extends React.Component {
   state = { error: null };
@@ -42,6 +43,8 @@ export default function ErrorBoundary({ children }) {
       renderError={(_error, reset) => (
         <View style={[styles.wrap, { backgroundColor: c.background }]}>
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+            {/* Theme surface -> auto variant picks the badge that contrasts. */}
+            <AppLogo size={54} style={styles.cardLogo} />
             <Text style={[styles.title, { color: c.text }]}>Something went wrong</Text>
             <Text style={[styles.message, { color: c.textMuted }]}>
               This screen hit an unexpected error. Try again, or restart the
@@ -79,6 +82,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: 24,
     alignItems: 'center',
+  },
+  cardLogo: {
+    marginBottom: 14,
   },
   title: {
     fontSize: 16.5,
